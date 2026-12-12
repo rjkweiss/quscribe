@@ -116,3 +116,31 @@ def test_missing_image_and_unknown_variant_are_reported(
         import_figure_set(tmp_path / "set", "with_caption")
     with pytest.raises(InvalidInputError, match="Unknown image variant"):
         import_figure_set(tmp_path / "set", "sketch")
+
+
+def test_requires_text_is_read_and_kept_in_the_manifest(
+    tmp_path: Path,
+) -> None:
+    """
+    A figure marked ``requires_text`` keeps the flag through a manifest, and
+    figures without the field default to False.
+
+    Args:
+        tmp_path: Pytest's temporary directory.
+
+    Returns:
+        None.
+    """
+    make_figure_set(tmp_path / "set")
+    (unmarked_item,) = import_figure_set(tmp_path / "set", "clean")
+    assert unmarked_item.requires_text is False
+
+    metadata_path = tmp_path / "set" / "metadata" / "bell_state.json"
+    metadata = json.loads(metadata_path.read_text())
+    metadata["requires_text"] = True
+    metadata_path.write_text(json.dumps(metadata))
+
+    manifest_path = tmp_path / "manifest.jsonl"
+    write_manifest(import_figure_set(tmp_path / "set", "clean"), manifest_path)
+    (loaded_item,) = load_manifest(manifest_path)
+    assert loaded_item.requires_text is True

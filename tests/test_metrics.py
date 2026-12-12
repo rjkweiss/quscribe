@@ -1,5 +1,7 @@
 """Tests for evaluation metrics."""
 
+from dataclasses import replace
+
 import pytest
 
 from quscribe.core.models import TrustLabel
@@ -115,3 +117,44 @@ def test_oracle_summary_omits_verifier_metrics_and_partial_cost() -> None:
     assert summary.verified_precision is None
     assert summary.flagged_recall is None
     assert summary.mean_cost_usd is None
+
+
+def test_abstentions_and_answerable_accuracy() -> None:
+    """
+    Without text, items that require text leave answerable accuracy and
+    count as justified abstentions; with text, every item is answerable.
+    Abstentions are not counted as errors.
+
+    Args:
+        None.
+
+    Returns:
+        None.
+    """
+    answered = make_evaluation(True, TrustLabel.VERIFIED)
+    abstained_on_text_item = replace(
+        make_evaluation(False, TrustLabel.FLAGGED),
+        requires_text=True,
+        abstained=True,
+        error_message="The figure does not fully specify the circuit: L, R",
+    )
+    failed = replace(
+        make_evaluation(False, TrustLabel.FLAGGED),
+        error_message="No valid answer after 3 attempt(s).",
+    )
+    evaluations = [answered, abstained_on_text_item, failed]
+
+    without_text = summarize_configuration(
+        "image_only", evaluations, True, uses_text_context=False
+    )
+    assert without_text.accuracy == pytest.approx(1 / 3)
+    assert without_text.answerable_accuracy == pytest.approx(1 / 2)
+    assert without_text.abstention_count == 1
+    assert without_text.justified_abstention_count == 1
+    assert without_text.error_count == 1
+
+    with_text = summarize_configuration(
+        "image_and_text", evaluations, True, uses_text_context=True
+    )
+    assert with_text.answerable_accuracy == pytest.approx(1 / 3)
+    assert with_text.justified_abstention_count == 0

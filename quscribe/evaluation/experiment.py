@@ -6,7 +6,10 @@ The standard ablations answer the proposal's evaluation questions:
 - image only vs image plus paper text (does text context help reading?);
 - no repair vs reference-free repair (does the verifier-guided loop help?);
 - oracle repair, guided by the true reference (how much of the possible gain
-    the reference-free approach captures).
+    the reference-free approach captures);
+- gold-claims repair: the reference-free verifier, but testing the claims
+    hand-checked in the metadata instead of model-extracted ones (how much
+    is lost to claim extraction).
 """
 
 import logging
@@ -15,11 +18,15 @@ from dataclasses import dataclass, field, replace
 
 from qiskit import QuantumCircuit
 
+from quscribe.components.verification.behavioral import (
+    ClaimTolerances,
+    claims_from_payloads,
+)
 from quscribe.components.verification.verifiers import OracleVerifier
-from quscribe.core.circuit_analysis import unitary_fidelity
+from quscribe.core.circuit_analysis import measurement_map, unitary_fidelity
 from quscribe.core.models import PipelineResult
 from quscribe.core.usage import ModelPricing
-from quscribe.errors import CircuitAnalysisError
+from quscribe.errors import CircuitAnalysisError, InvalidInputError, QuScribeError
 from quscribe.evaluation.dataset import BenchmarkItem
 from quscribe.evaluation.metrics import (
     ConfigurationSummary,
@@ -37,6 +44,7 @@ SUMMARY_COLUMNS = (
     ("Configuration", "configuration_name"),
     ("Items", "item_count"),
     ("Accuracy", "accuracy"),
+    ("Answerable accuracy", "answerable_accuracy"),
     ("Mean fidelity", "mean_fidelity"),
     ("Verified precision", "verified_precision"),
     ("Verified recall", "verified_recall"),
@@ -45,6 +53,8 @@ SUMMARY_COLUMNS = (
     ("Mean repairs", "mean_repair_iterations"),
     ("Mean cost (USD)", "mean_cost_usd"),
     ("Mean latency (s)", "mean_latency_seconds"),
+    ("Abstained", "abstention_count"),
+    ("Justified abstentions", "justified_abstention_count"),
     ("Errors", "error_count"),
 )
 MISSING_VALUE_TEXT = "n/a"
@@ -61,12 +71,15 @@ class AblationConfiguration:
         max_repair_iterations: Repair budget (0 disables repair).
         use_oracle_repair: Whether repair is guided by the true
                             reference circuit.
+        use_gold_claims: Whether the behavioral check tests the metadata's
+                            hand-checked claims instead
     """
 
     name: str
     use_text_context: bool
     max_repair_iterations: int
     use_oracle_repair: bool = False
+    use_gold_claims: bool = False
 
     @property
     def reports_verifier_reliability(self) -> bool:
@@ -88,7 +101,8 @@ def standard_ablations(
     max_repair_iterations: int
 ) -> tuple[AblationConfiguration, ...]:
     """
-    Return the four configurations from the project proposal.
+    Return the configurations from the project proposal, plus gold claims.
+
 
     Args:
         max_repair_iterations: Repair budget for the repair configurations.
@@ -117,6 +131,12 @@ def standard_ablations(
             use_text_context=True,
             max_repair_iterations=max_repair_iterations,
             use_oracle_repair=True,
+        ),
+        AblationConfiguration(
+            "gold_claims_repair",
+            use_text_context=True,
+            max_repair_iterations=max_repair_iterations,
+            use_gold_claims=True,
         ),
     )
 
@@ -208,17 +228,23 @@ class ExperimentRunner:
 
         Raises:
             ConfigurationError: If model settings are invalid.
-            InvalidInputError: If an item's image cannot be read.
+            InvalidInputError: If an item's image cannot be read, or any
+                reference circuit cannot be loaded (checked before any
+                model call).
         """
+        references = load_references(items)
         all_evaluations: list[ItemEvaluation] = []
         summaries: list[ConfigurationSummary] = []
         for configuration in configurations:
-            evaluations = self._evaluate_configuration(configuration, items)
+            evaluations = self._evaluate_configuration(
+                configuration, items, references
+            )
             all_evaluations.extend(evaluations)
             summaries.append(summarize_configuration(
                 configuration.name,
                 evaluations,
-                configuration.reports_verifier_reliability
+                configuration.reports_verifier_reliability,
+                configuration.use_text_context,
             ))
 
         return ExperimentReport(
@@ -230,7 +256,8 @@ class ExperimentRunner:
     def _evaluate_configuration(
         self,
         configuration: AblationConfiguration,
-        items: Sequence[BenchmarkItem]
+        items: Sequence[BenchmarkItem],
+        references: dict[str, QuantumCircuit],
     ) -> list[ItemEvaluation]:
         """
         Evaluate one configuration on every item.
@@ -238,6 +265,7 @@ class ExperimentRunner:
         Args:
             configuration: The configuration to evaluate.
             items: The benchmark items.
+            references: Each item's reference circuit, by item id.
 
         Returns:
             list[ItemEvaluation]: One evaluation per item.
@@ -249,24 +277,33 @@ class ExperimentRunner:
         )
         builder = PipelineBuilder.from_settings(settings)
         # The reference-free pipeline is shared; the oracle needs each
-        # item's reference.
-        shared_pipeline = (
-            None if configuration.use_oracle_repair else
-            builder.build()
+        # item's reference, and gold claims each item's claims.
+        needs_item_verifier = (
+            configuration.use_oracle_repair or configuration.use_gold_claims
         )
+
+        shared_pipeline = None if needs_item_verifier else builder.build()
 
         evaluations: list[ItemEvaluation] = []
         for item_number, item in enumerate(items, start=1):
-            reference_circuit = item.reference_circuit()
-            pipeline = (
-                shared_pipeline if shared_pipeline is not None else
-                builder.build(
+            reference_circuit = references[item.item_id]
+            if shared_pipeline is not None:
+                pipeline = shared_pipeline
+            elif configuration.use_gold_claims:
+                pipeline = builder.build(
+                    verifier=builder.build_reference_free_verifier(
+                        fixed_claims=claims_from_payloads(
+                            item.gold_claims, ClaimTolerances()
+                        )
+                    )
+                )
+            else:
+                pipeline = builder.build(
                     verifier=OracleVerifier(
                         reference_circuit,
                         settings.fidelity_threshold
                     )
                 )
-            )
 
             evaluation = self._evaluate_item(
                 configuration,
@@ -308,12 +345,30 @@ class ExperimentRunner:
         """
         result = pipeline.run(item.to_circuit_input())
         fidelity = _final_fidelity(result, reference_circuit)
+        measurements_match = (
+            result.generated is not None and
+            measurement_map(result.generated.circuit)
+            == measurement_map(reference_circuit)
+        )
 
         return ItemEvaluation(
             configuration_name=configuration.name,
             item_id=item.item_id,
             fidelity=fidelity,
-            is_correct=fidelity >= settings.fidelity_threshold,
+            is_correct=(
+                fidelity >= settings.fidelity_threshold
+                and measurements_match
+            ),
+            measurements_match=measurements_match,
+            requires_text=item.requires_text,
+            abstained=result.abstained,
+            discrepancies=(
+                result.report.discrepancies if result.report else ()
+            ),
+            repair_stalled=any(
+                not step.changed_circuit for step in result.repair_steps
+            ),
+            final_qasm=result.parsed.qasm if result.parsed else "",
             label=result.label,
             repair_iterations=len(result.repair_steps),
             model_calls=result.usage.call_count,
@@ -331,6 +386,38 @@ class ExperimentRunner:
                 } if result.report else {}
             ),
         )
+
+
+def load_references(
+    items: Sequence[BenchmarkItem],
+) -> dict[str, QuantumCircuit]:
+    """
+    Load every item's reference circuit, so a bad reference stops the run
+    before any model is called rather than partway through.
+
+    Args:
+        items: The benchmark items.
+
+    Returns:
+        dict[str, QuantumCircuit]: Reference circuits by item id.
+
+    Raises:
+        InvalidInputError: Listing every item whose reference cannot be
+            loaded.
+    """
+    references: dict[str, QuantumCircuit] = {}
+    problems: list[str] = []
+    for item in items:
+        try:
+            references[item.item_id] = item.reference_circuit()
+        except QuScribeError as error:
+            problems.append(f"{item.item_id}: {error}")
+    if problems:
+        raise InvalidInputError(
+            "Cannot load these reference circuits (fix the QASM, then "
+            "rebuild the manifest):\n  " + "\n  ".join(problems)
+        )
+    return references
 
 
 def _final_fidelity(

@@ -21,7 +21,8 @@ class ItemEvaluation:
         configuration_name: The ablation configuration.
         item_id: The benchmark item.
         fidelity: Unitary fidelity of the final circuit to the reference.
-        is_correct: Whether the fidelity meets the threshold (the ground truth)
+        is_correct: Whether the fidelity meets the threshold and the
+            measurements match the reference's (the ground truth).
         label: The trust label QuScribe assigned.
         repair_iterations: Repair iterations performed.
         model_calls: Number of model calls.
@@ -33,6 +34,18 @@ class ItemEvaluation:
         check_statuses: Each verification check's name mapped to its final
                         status (passed, failed, skipped or error), showing
                         which check caught what.
+        measurements_match: Whether the final circuit measures the same
+            qubits into the same bits as the reference.
+        requires_text: Whether the figure alone does not determine the
+            circuit (from the item's metadata).
+        abstained: Whether the model reported that the input does not
+            determine the circuit instead of producing one.
+        discrepancies: The final verification report's problems, tagged by
+            check name, for error analysis (empty when verified).
+        repair_stalled: Whether repair stopped because it returned an
+            equivalent circuit.
+        final_qasm: The final transcription ("" if there was none), so
+            wrong items can be inspected without rerunning them.
     """
 
     configuration_name: str
@@ -48,6 +61,12 @@ class ItemEvaluation:
     cost_usd: float | None
     error_message: str | None
     check_statuses: dict[str, str] = field(default_factory=dict)
+    measurements_match: bool = True
+    requires_text: bool = False
+    abstained: bool = False
+    discrepancies: tuple[str, ...] = ()
+    repair_stalled: bool = False
+    final_qasm: str = ""
 
 
 @dataclass(frozen=True)
@@ -167,7 +186,14 @@ class ConfigurationSummary:
         mean_output_tokens: Mean completion tokens per item.
         mean_latency_seconds: Mean wall-clock time per item.
         mean_cost_usd: Mean cost per item, or None without pricing.
-        error_count: Items whose run stopped early.
+        error_count: Items whose run stopped early for a reason other than
+            an abstention.
+        answerable_accuracy: Accuracy on the items this configuration could
+            answer: all of them when it sends the paper text, otherwise
+            those that do not require text.
+        abstention_count: Items where the model abstained.
+        justified_abstention_count: Abstentions on items that require text,
+            in a configuration that withholds it (the right answer there).
     """
 
     configuration_name: str
@@ -184,12 +210,16 @@ class ConfigurationSummary:
     mean_latency_seconds: float | None
     mean_cost_usd: float | None
     error_count: int
+    answerable_accuracy: float | None = None
+    abstention_count: int = 0
+    justified_abstention_count: int = 0
 
 
 def summarize_configuration(
     configuration_name: str,
     evaluations: Iterable[ItemEvaluation],
-    include_verifier_metrics: bool
+    include_verifier_metrics: bool,
+    uses_text_context: bool = True,
 ) -> ConfigurationSummary:
     """
     Aggregate item evaluations into configuration-level metrics.
@@ -198,8 +228,11 @@ def summarize_configuration(
         configuration_name: The ablation configuration.
         evaluations: The configuration's item evaluations.
         include_verifier_metrics: False for the oracle, whose labels come from
-                                    the reference and therefore say nothing
-                                    about the reference-free verifier.
+            the reference and therefore say nothing
+            about the reference-free verifier.
+        uses_text_context: Whether the configuration sends the caption and
+            paper text; without it, items that require text are scored as
+            abstention cases rather than counted in answerable accuracy.
 
     Returns:
         ConfigurationSummary: The aggregated metrics.
@@ -224,6 +257,11 @@ def summarize_configuration(
     flagged_precision, flagged_recall = _precision_and_recall(
         verified_confusion.inverted() if verified_confusion else None
     )
+
+    answerable = [
+        evaluation for evaluation in evaluation_list
+        if uses_text_context or not evaluation.requires_text
+    ]
 
     costs = [
         evaluation.cost_usd
@@ -262,7 +300,19 @@ def summarize_configuration(
             _mean(costs) if len(costs) == len(evaluation_list) else None
         ),
         error_count=sum(
-            evaluation.error_message is not None
+            evaluation.error_message is not None and not evaluation.abstained
+            for evaluation in evaluation_list
+        ),
+        answerable_accuracy=_mean(
+            [float(evaluation.is_correct) for evaluation in answerable]
+        ),
+        abstention_count=sum(
+            evaluation.abstained for evaluation in evaluation_list
+        ),
+        justified_abstention_count=sum(
+            evaluation.abstained
+            and evaluation.requires_text
+            and not uses_text_context
             for evaluation in evaluation_list
         ),
     )

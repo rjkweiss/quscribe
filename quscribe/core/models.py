@@ -91,10 +91,13 @@ class ParsedCircuit:
     Attributes:
         qasm: The OpenQASM 3 program.
         circuit: The circuit loaded from that program.
+        qasm_fixes: Names of the syntax fixes the normalizer applied before
+            the program loaded; empty when it loaded as written.
     """
 
     qasm: str
     circuit: QuantumCircuit
+    qasm_fixes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -208,13 +211,17 @@ class RepairStep:
         iteration: 1-based repair iteration number.
         addressed_discrepancies: The problems sent to the repair agent.
         revised_qasm: The corrected OpenQASM 3 program.
-        label_after_repair: The trust label after re-verification.
+        label_after_repair: The trust label after re-verification (the
+            unchanged label when the repair changed nothing).
+        changed_circuit: False when the revised program is equivalent to the
+            one it replaced, which ends the repair loop.
     """
 
     iteration: int
     addressed_discrepancies: tuple[str, ...]
     revised_qasm: str
     label_after_repair: TrustLabel
+    changed_circuit: bool = True
 
 
 @dataclass(frozen=True)
@@ -231,6 +238,9 @@ class PipelineResult:
         usage: Model usage for this run.
         wall_clock_seconds: Total time for this run.
         error_message: Why the run stopped early, or None if it completed.
+        abstained: Whether the run stopped because the model reported that
+            the figure does not determine the circuit (an abstention, as
+            opposed to a failure).
     """
 
     label: TrustLabel
@@ -241,3 +251,4 @@ class PipelineResult:
     usage: UsageSummary
     wall_clock_seconds: float
     error_message: str | None = None
+    abstained: bool = False

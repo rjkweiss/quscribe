@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from qiskit import QuantumCircuit
+from qiskit.circuit import ControlledGate, Gate
 
 from quscribe.components.figure_context import build_figure_message
 from quscribe.components.parser import DiagramParser
@@ -27,7 +28,7 @@ from quscribe.core.models import (
     GeneratedCode,
     ParsedCircuit,
 )
-from quscribe.core.rendering import render_circuit
+from quscribe.core.rendering import STANDARD_GATE_NAMES, render_circuit
 from quscribe.core.text_extraction import extract_json_object
 from quscribe.errors import ResponseValidationError
 from quscribe.llm.base import VisionLanguageModel
@@ -57,6 +58,61 @@ Reply with a single ```json block of the form
 {{"consistent": true, "discrepancies": []}}. When they differ, set "consistent"
 to false and list each concrete mismatch as one short sentence.
 """
+
+
+def trim_idle_box_wires(circuit: QuantumCircuit) -> QuantumCircuit:
+    """
+    Redeclare each labelled box on only the wires it acts on.
+
+    Generated code sometimes declares a box on more wires than it uses (e.g.
+    a five-qubit gate that never touches q[0]). Qiskit then draws the box
+    across the idle wire, and the redraw judge reports a wrong span although
+    the circuit is right. Trimming the idle wires changes the drawing only;
+    the unitary is the same.
+
+    Args:
+        circuit: The candidate circuit.
+
+    Returns:
+        QuantumCircuit: The same circuit, with each labelled box acting
+            only on the wires its contents use.
+    """
+    trimmed = circuit.copy_empty_like()
+    for instruction in circuit.data:
+        operation = instruction.operation
+        definition = operation.definition
+        is_labelled_box = (
+            definition is not None
+            and isinstance(operation, Gate)
+            and not isinstance(operation, ControlledGate)
+            and operation.name not in STANDARD_GATE_NAMES
+            and operation.num_clbits == 0
+        )
+        if not is_labelled_box:
+            trimmed.append(instruction)
+            continue
+        used = sorted({
+            definition.find_bit(qubit).index
+            for inner in definition.data
+            for qubit in inner.qubits
+        })
+        if not used or len(used) == definition.num_qubits:
+            trimmed.append(instruction)
+            continue
+        position = {old: new for new, old in enumerate(used)}
+        contents = QuantumCircuit(
+            len(used),
+            name=operation.name,
+            global_phase=definition.global_phase,
+        )
+        for inner in definition.data:
+            contents.append(
+                inner.operation,
+                [position[definition.find_bit(q).index] for q in inner.qubits],
+            )
+        box = contents.to_gate(label=operation.label)
+        trimmed.append(box, [instruction.qubits[index] for index in used])
+    return trimmed
 
 
 @dataclass(frozen=True)
@@ -221,7 +277,9 @@ class RedrawComparisonCheck(VerificationCheck):
             RenderingError: If the candidate cannot be drawn.
             GenerationFailedError: If the model gives no valid verdict.
         """
-        redrawn_circuit = render_circuit(candidate.circuit)
+        redrawn_circuit = render_circuit(
+            trim_idle_box_wires(candidate.circuit)
+        )
 
         message = build_figure_message(
             self._circuit_input,

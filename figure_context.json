@@ -1,0 +1,627 @@
+{
+  "about": "Figure text from the arXiv PDFs, December 10, 2026. Pages are PDF pages of the listed arXiv version.",
+  "items": {
+    "amy2012_fig1": {
+      "fill": {
+        "title": "Quantum Fourier transform on 3 qubits (up to output permutation)",
+        "context_excerpt": "An individual gate acts non-trivially only on a subset of the qubits in a given system. As such, it is convenient to describe the unitary performed by the gate as the tensor product of the non-trivial unitary on a smaller state space corresponding to the affected qubits, and the identity operator on the remaining qubits. This presentation of gates also displays the parallel nature of circuits: a sequential circuit composed of two gates g1, g2 represented by unitaries (g1 ⊗ I) and (I ⊗ g2) can be rewritten in parallel as g1 ⊗ g2. As our main optimization criteria for circuits, we define the depth of a circuit as the length of any critical path through the circuit.",
+        "source.page": "4",
+        "source.version": "v3",
+        "caption": "Figure 1: A quantum circuit performing the quantum Fourier transform, up to permutation of the outputs. This circuit has depth 5, with two critical paths flowing from input 1 to output 3."
+      }
+    },
+    "amy2012_fig5a": {
+      "fill": {
+        "title": "Controlled-H (T-depth 2, total depth 7)",
+        "context_excerpt": "We performed searches for various 2, 3, and 4 qubit logical operations, using pre-computed databases of circuits. Minimal depth implementations of the singly controlled versions of H, P, and V = √X = ½[[1+i, 1−i], [1−i, 1+i]] were computed (Figure 5), along with the controlled-Z and Y for completeness (Figure 4).",
+        "source.page": "14",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig5b": {
+      "fill": {
+        "title": "Controlled-P (T-depth 2, total depth 4)",
+        "context_excerpt": "We performed searches for various 2, 3, and 4 qubit logical operations, using pre-computed databases of circuits. Minimal depth implementations of the singly controlled versions of H, P, and V = √X = ½[[1+i, 1−i], [1−i, 1+i]] were computed (Figure 5), along with the controlled-Z and Y for completeness (Figure 4).",
+        "source.page": "14",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig5c": {
+      "fill": {
+        "title": "Controlled-√X (T-depth 2, total depth 5)",
+        "context_excerpt": "We performed searches for various 2, 3, and 4 qubit logical operations, using pre-computed databases of circuits. Minimal depth implementations of the singly controlled versions of H, P, and V = √X = ½[[1+i, 1−i], [1−i, 1+i]] were computed (Figure 5), along with the controlled-Z and Y for completeness (Figure 4).",
+        "source.page": "14",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig6": {
+      "fill": {
+        "title": "W gate (T-depth 1, total depth 9)",
+        "context_excerpt": "We also optimally decompose (Figure 6) the 2-qubit gate W = [[1, 0, 0, 0], [0, 1/√2, 1/√2, 0], [0, 1/√2, −1/√2, 0], [0, 0, 0, 1]] which has found use in at least one interesting quantum algorithm [7].",
+        "source.page": "14",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig7a": {
+      "fill": {
+        "title": "Toffoli gate (T-depth 4, total depth 8)",
+        "context_excerpt": "Some 3-qubit unitaries with minimal depth implementations found include the well-known Toffoli gate (controlled-CNOT), Fredkin gate (controlled-SWAP), quantum OR (defined as the unitary mapping |a⟩|b⟩|c⟩ ↦ |a⟩|b⟩|c ⊕ (a ∨ b)⟩), and Peres gate [22] (Figure 7). It should be noted our circuit reduces the total depth of the Toffoli gate from 12 [19] to 8.",
+        "source.page": "15",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig7b": {
+      "fill": {
+        "title": "Toffoli gate with one negative control",
+        "context_excerpt": "Some 3-qubit unitaries with minimal depth implementations found include the well-known Toffoli gate (controlled-CNOT), Fredkin gate (controlled-SWAP), quantum OR (defined as the unitary mapping |a⟩|b⟩|c⟩ ↦ |a⟩|b⟩|c ⊕ (a ∨ b)⟩), and Peres gate [22] (Figure 7). It should be noted our circuit reduces the total depth of the Toffoli gate from 12 [19] to 8.",
+        "source.page": "15",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig7c": {
+      "fill": {
+        "title": "Quantum OR gate",
+        "context_excerpt": "Some 3-qubit unitaries with minimal depth implementations found include the well-known Toffoli gate (controlled-CNOT), Fredkin gate (controlled-SWAP), quantum OR (defined as the unitary mapping |a⟩|b⟩|c⟩ ↦ |a⟩|b⟩|c ⊕ (a ∨ b)⟩), and Peres gate [22] (Figure 7). It should be noted our circuit reduces the total depth of the Toffoli gate from 12 [19] to 8.",
+        "source.page": "15",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig7d": {
+      "fill": {
+        "title": "Peres gate",
+        "context_excerpt": "Some 3-qubit unitaries with minimal depth implementations found include the well-known Toffoli gate (controlled-CNOT), Fredkin gate (controlled-SWAP), quantum OR (defined as the unitary mapping |a⟩|b⟩|c⟩ ↦ |a⟩|b⟩|c ⊕ (a ∨ b)⟩), and Peres gate [22] (Figure 7). It should be noted our circuit reduces the total depth of the Toffoli gate from 12 [19] to 8.",
+        "source.page": "15",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig7e": {
+      "fill": {
+        "title": "Fredkin gate (T-depth 4, total depth 10)",
+        "context_excerpt": "Some 3-qubit unitaries with minimal depth implementations found include the well-known Toffoli gate (controlled-CNOT), Fredkin gate (controlled-SWAP), quantum OR (defined as the unitary mapping |a⟩|b⟩|c⟩ ↦ |a⟩|b⟩|c ⊕ (a ∨ b)⟩), and Peres gate [22] (Figure 7). It should be noted our circuit reduces the total depth of the Toffoli gate from 12 [19] to 8.",
+        "source.page": "15",
+        "source.version": "v3"
+      }
+    },
+    "amy2012_fig9": {
+      "fill": {
+        "title": "Depth reduction from one ancilla (depth 7 to 6)",
+        "context_excerpt": "Searches were also performed for each of the above n-qubit gates using up to 4−n ancillas – these searches were performed up to the maximum depth for the total number of qubits, as seen in Table 1. None of the logical gates tested were found to admit circuits with shorter depth or fewer T gates, though circuits for controlled-P and controlled-√X were found with smaller T-depth (Figure 8). Additionally, a circuit was found that did have reduced minimal depth when decomposed using an ancilla (Figure 9), together with the reduced T-depth circuits providing clear motivation for the use of ancillas to optimize circuit execution time.",
+        "source.page": "16",
+        "source.version": "v3",
+        "caption": "Figure 9: Addition of one ancilla (qubit 4), initialized and returned in state |0⟩, reduces the minimum circuit depth from 7 (left) to 6 (right)."
+      }
+    },
+    "amy2012_fig11": {
+      "fill": {
+        "title": "Reversible 1-bit full adder",
+        "context_excerpt": "We did however optimize a known circuit implementing the controlled-T gate, as well as one implementing a 1-bit full adder using our algorithm. Specifically, we generated a circuit for the controlled-T gate using the decomposition FREDKIN · (I ⊗ I ⊗ T) · FREDKIN, and a circuit for the 1-bit adder by using the implementation found in [10], substituting the circuit in Figure 7d for the Peres gate. Then we performed a peep-hole optimization by taking small subcircuits and replacing them with shorter, lower gate count circuits synthesized using our algorithm. The circuit for controlled-T, shown in Figure 10, reduces the number of T gates from 15 to 9, CNOT gates from 16 to 12, and T-depth from 9 to 5, while the 1-bit adder circuit (Figure 11) reduces the number of T gates from 14 to 8, CNOT gates from 12 to 10, H gates from 4 to 2, and T-depth from 8 to 2.",
+        "source.page": "17",
+        "source.version": "v3",
+        "caption": "Figure 11: Circuit implementing a reversible 1-bit full adder."
+      }
+    },
+    "amy2012_fig15": {
+      "fill": {
+        "title": "Toffoli gate in T-depth 2 with one ancilla",
+        "context_excerpt": "As an example of T parallelization, we rewrite the T-depth 3 Toffoli (Figure 13) in T-depth 2 by using one ancilla (Figure 15), as well as the implementation of the controlled-T gate (Figure 10) in T-depth 3 using one ancilla (Figure 14).",
+        "source.page": "20",
+        "source.version": "v3",
+        "caption": "Figure 15: T-depth 2 implementation of the Toffoli gate."
+      }
+    },
+    "coles2018_fig12": {
+      "fill": {
+        "title": "Quantum Fourier transform on 5 qubits",
+        "context_excerpt": "The Quantum Fourier Transform (QFT) is defined as a transformation between two quantum states that are determined using the values of DFT (FFT). If W is a Fourier matrix and X = {xi} and Y = {yi} are vectors such that Y = WX, then the QFT is defined as the transformation QFT(Σ_{k=0}^{N−1} xk|k⟩) = Σ_{k=0}^{N−1} yk|k⟩. The implementation of the QFT mimics the stages (recursive calls) of the FFT, but implements each stage using only n + 1 additional gates per stage. A single Hadamard gate on the last (least significant) bit implements the additions/subtractions of the outputs from the recursive call and the multiplications by ω^j are done using n controlled phase gates. The circuit for n = 5 is shown on Figure 12.",
+        "source.page": "25",
+        "source.version": "v3"
+      }
+    },
+    "coles2018_fig14": {
+      "fill": {
+        "title": "HHL algorithm for a 2 × 2 linear system",
+        "context_excerpt": "Now we implement the HHL algorithm on a 2 × 2 system. For this, we chose A = [[1.5, 0.5], [0.5, 1.5]]. We use four qubits for solving the system – one ancilla, one memory and two register qubits. For this case, the eigenvalues of A are λ1 = 1 and λ2 = 2 with the eigenvectors being (1/√2)(1, −1) ≡ |−⟩ and (1/√2)(1, 1) ≡ |+⟩, respectively. For this system, the three steps of the HHL algorithm, can be performed by the operations shown in Fig. 14. For the controlled rotation, we use a controlled U rotation with θ = π for λ1 and θ = π/3 for λ2. This is done by setting C = 1 in the Eq. (47). Both λ and φ are set to zero in these controlled U rotations. Although the composer on Quantum Experience does not have this gate, in IBM Qiskit-sdk-py, we use cu3 function for this purpose. Three cases are used for b: (1, 0), (1/√2)(1, −1) and (1/√2)(1, 1). We post selected the states with |1⟩ in the ancilla qubit. The probabilities of these states are normalized such that their sum is one.",
+        "source.page": "27",
+        "source.version": "v3",
+        "caption": "Fig. 14. Schematic of the circuit for the quantum algorithm for solving a 2 × 2 linear system. The first step involves phase estimation, which maps the eigenvalues λj of A into the register in the binary form. The second step involves controlled rotation of the ancilla qubit, so that the inverse of the eigenvalues 1/λj show up in the state. The third step is the inverse phase estimation to disentangle the system, and restores the registers to |0⟩. The memory qubit now stores |x⟩, which is then post-processed to get the expectation values with respect to the Pauli operators X, Y and Z."
+      },
+      "note": "The paper confirms U(θ) is cu3(θ, 0, 0), i.e. a controlled y-rotation, with θ = π and π/3 (page 27)."
+    },
+    "coles2018_fig18": {
+      "fill": {
+        "title": "Shor's algorithm for N = 15, x = 11 (compiled, 5 qubits)",
+        "context_excerpt": "We implemented the algorithm on ibmqx4, a 5-qubit quantum processor from the IBM Quantum Experience, in order to factor number 15 with x = 11. The circuit as described on Figure 17 requires 12 qubits and 196 gates, too large to be implemented on ibmqx4. Hence, we used an optimized/compiled version from [127] that uses 5 qubit and 11 gates (Fig 18). The results from the measurements are shown on Figure 19. The periods found by the simulator are p = 0, which is ignored as a trivial period, and p = 4, which is a good one. Since M = 8, we can conclude that r divides M/p = 8/4 = 2, hence r = 2. Then 15 divides (x^r − 1) = (11² − 1) = (11 − 1)(11 + 1) = 10 · 12. By computing gcd(15, 10) = 5 and gcd(15, 12) = 3, we find the factors of 15.",
+        "source.page": "32",
+        "source.version": "v3",
+        "claims_source_text": "\"The periods found by the simulator are p = 0, which is ignored as a trivial period, and p = 4, which is a good one.\" (page 32)"
+      }
+    },
+    "coles2018_fig26": {
+      "fill": {
+        "title": "Shift operator for a quantum walk on a 4-vertex cycle",
+        "context_excerpt": "So a basis state in the full Hilbert space will have the form |k, q⟩, where k represents a node on the cycle and q is a single bit representing the coin state. The quantum walk is then a product of two operators, the shift operator (S) and the coin operator (C). … The shift operator acts on both the registers. It moves the walker to the left or right depending on the coin state and then flips the coin state, S|k, q⟩ = |k + (−1)^q, q ⊕ 1⟩. … The coin operator in Eq. (62) is just the H gate acting on the coin qubit. The shift operator defined in Eq. (63) is more non-trivial. We can implement it by the circuit given in Fig. 26. … We chose 4 steps since, a simple calculation shows that, starting from |000⟩ and applying (SC)^4 will concentrate all the probability to the state |100⟩. … After a single step, starting from |000⟩, the state of the system is (|111⟩ + |010⟩)/√2.",
+        "source.page": "46",
+        "source.version": "v3",
+        "caption": "Fig. 26. Quantum circuit for the shift operation on the 4 vertex cycle. The top qubit is the coin qubit."
+      },
+      "note": "Context claims are about the full walk (H coin + this shift), not the shift alone. The 4-step result |100⟩ is in Qiskit order; with the reference it is 001 in QuScribe order. The 1-step state (|111⟩+|010⟩)/√2 holds in both orders (checked)."
+    },
+    "coles2018_fig42": {
+      "fill": {
+        "title": "2-qubit Schrödinger equation simulation (free particle)",
+        "context_excerpt": "We will now consider a 2-qubit example of the quantum simulation algorithm in the case of a free particle, V(x) = 0. Our initial wave function is a Π-function (a rectangular wave), which has {0, 1, 1, 0} representation on a 2^n-point grid for n = 2 qubits. Its representation by the state of the qubits is proportional to |0, 1⟩ + |1, 0⟩, which can be prepared by constructing the Bell state (see Fig. 1) and applying the X gate to the first qubit. We define the 2-qubit QFT as QFT = SWAP12 H2 C2P1(π/2) H1, where C2P is a phase operator controlled from the second qubit. … The momentum encoding adopted in this discussion is k = −½ √(1/Δt) (1 + Σ_{k=1}^{n} 2^{n−k} Zk), where φ is a characteristic phase shift experienced by the state on a time step Δt. In this representation −ik²Δt phase shift contains one and two qubit contributions that commute with each other and can be individually implemented. The one qubit phase shift gate has a straightforward implementation but the two qubit phase shift gate requires an ancillary qubit according to Ref. [92], which results in a three qubit implementation on a quantum computer. This implementation is captured in Fig 42 where removing the centering of the momentum representation and the inverse QFT have been added in order to return to the coordinate representation.",
+        "source.page": "69",
+        "source.version": "v3",
+        "caption": "Fig. 42. The quantum circuit implementation of a 2-qubit algorithm that solves the Schrödinger's equation on a quantum computer. The initial state preparation is followed by the Quantum Fourier Transform and centering of the momentum representation. The single qubit phase shift transformations are followed by the two-qubit phase shift transformation that uses an ancillary qubit q[0]. The inverse Quantum Fourier Transform preceded by removing the centering operation completes the circuit and returns the wave function to the coordinate representation.",
+        "instantiation": "phi = pi/2: the text's φ = π/2 run, expected to give uniform probabilities 0.25 (page 70). Replace PHI with pi/2 in the QASM."
+      },
+      "note": "As drawn, the circuit does not undo its own QFT: the closing controlled-P(π/2) is not inverted and no SWAP is drawn. With φ = 0 it gives q1q2 ∈ {10, 11} (0.5 each), not the Π-function {01, 10} the text expects; with φ = π/2 it gives the expected uniform 0.25 (checked). The text's φ results (page 70) are for Fig. 43."
+    },
+    "coles2018_fig51": {
+      "fill": {
+        "title": "State preparation and 2-qubit QFT (partition function step)",
+        "context_excerpt": "We implemented one step of the full partition function algorithm using the IBM Quantum Experience. The implemented algorithm is the 2-qubit quantum Fourier transform (QFT2), as the first step in actual calculation of the partition function. … In the fully-connected 3-vertex Ising model example given, the input to QFT2 is q[0] = |+⟩ = (|0⟩ + |1⟩)/√2 and q[1] = |−⟩ = (|0⟩ − |1⟩)/√2. In the sample score shown in Fig. 51, these qubits are prepared before the barrier. The QFT2 algorithm, as given by the Qiskit Tutorial provided by IBM[4], is the rest of the code. The output bits should be read in reverse order. Some gates could be added at the end of the QFT2 algorithm to read the gates in the same order as the input. The result from simulating 1000 shots gives P(γ = 1) = 0.47 and P(γ = 3) = 0.53.",
+        "source.page": "77",
+        "source.version": "v3",
+        "caption": "Fig. 51. Circuit for preparing the first two qubits and quantum Fourier transform on 2 qubits."
+      },
+      "note": "Text says q[0] = |+⟩, but the figure applies U1(−π) after H, so q[0] is |−⟩ as drawn (reference follows the figure). The reported P(γ=1) ≈ P(γ=3) ≈ 0.5 matches the drawn circuit with γ read as c[0]c[1] (checked)."
+    },
+    "coles2018_fig61": {
+      "fill": {
+        "title": "Single-qubit error test: |+⟩, 16 T gates, back to |0⟩",
+        "context_excerpt": "First, let us perform trivial operation shown in Fig. 61: we create a superposition of two qubit states |+⟩ = (|0⟩ + |1⟩)/√2, then apply many gates that altogether do nothing, i.e., they just bring the qubit back to the superposition state (111). We need those gates just to accumulate some error while the qubit's state is not trivial in the measurement basis. Finally, we apply the gate that transforms its state back to |0⟩. Repeated experiments with measurements then produced wrong answer 13 times from 1000 samples.",
+        "source.page": "89",
+        "source.version": "v3",
+        "caption": "Fig. 61. Quantum circuit that creates the state |+⟩ = (|0⟩ + |1⟩)/√2 then applies 16 T-gates that are equivalent to the identity operation, and then applies the gate that transforms the entangled state into the trivial state |0⟩."
+      }
+    },
+    "coles2018_fig62": {
+      "fill": {
+        "title": "3-qubit GHZ error test: |−⟩ GHZ, T gates, back to |000⟩",
+        "context_excerpt": "Next, we consider the circuit in Fig. 62 that initially creates the GHZ state |−⟩ = (|000⟩ − |111⟩)/√2, then applies the same number, i.e. 16, of T-gates that lead to the same GHZ state. Then we apply the sub-circuit that brings the whole state back to |000⟩. Our goal is to quantify the precision of identifying the final result with the state |000⟩. If a single error bit flip happens, we can interpret results |100⟩, |010⟩ and |001⟩ as |000⟩ using majority voting.",
+        "source.page": "90",
+        "source.version": "v3",
+        "caption": "Fig. 62. Quantum circuit that creates state |−⟩ = (|000⟩ − |111⟩)/√2 then applies 16 T-gates that are equivalent to the identity operation, and then applies the gate that transforms the entangled GHZ state back into the trivial state |000⟩. Measurements that return 1 for only one of the three qubits are interpreted as the |000⟩ state at the end, while outcomes with two or three units are interpreted as the final state |111⟩."
+      },
+      "note": "FIGURE ERROR: as drawn the circuit has 13 T gates (5 on q[0], 4 on q[1], 4 on q[2]), not 16, and it does not return to |000⟩: simulating it gives 000 with probability 0.146 and 100 with 0.854. The reference matches the drawing, so the caption's |000⟩ claim should fail. Keep as a figure-error item, like the hand-drawn Toffoli."
+    },
+    "cruz2018_fig1a": {
+      "fill": {
+        "title": "Linear-depth GHZ5 preparation",
+        "context_excerpt": "A straightforward way to generate GHZN states in linear time complexity N is shown on the left Fig. 1. This is the underlying circuit used on IBMQ in [2] for example, and would correspond in a quantum network to local linear extension with an ancilla qubit. It is not difficult to see that there is huge freedom in modifying the control bits of the CNOT gates while at the same time preserving the |GHZ5⟩ output state. The right hand side of Fig. 1 shows one such example[24]. The dotted lines indicate 'time slice' within which the CNOT gates can be performed in parallel (indeed one can move the CNOT gates along the lines as long as control bits are not exchanged with target bits and as long as target bits are not exchanged). The advantage of the right hand side is therefore that the number of 'time step' is 1 + 3 = 4 instead of 1 + 4 = 5 on the left hand side. [|GHZN⟩ = (|0⟩^⊗N + |1⟩^⊗N)/√2.]",
+        "source.page": "2",
+        "source.version": "v1"
+      }
+    },
+    "cruz2018_fig1b": {
+      "fill": {
+        "title": "GHZ5 preparation with the last two CNOTs parallelized",
+        "context_excerpt": "A straightforward way to generate GHZN states in linear time complexity N is shown on the left Fig. 1. This is the underlying circuit used on IBMQ in [2] for example, and would correspond in a quantum network to local linear extension with an ancilla qubit. It is not difficult to see that there is huge freedom in modifying the control bits of the CNOT gates while at the same time preserving the |GHZ5⟩ output state. The right hand side of Fig. 1 shows one such example[24]. The dotted lines indicate 'time slice' within which the CNOT gates can be performed in parallel (indeed one can move the CNOT gates along the lines as long as control bits are not exchanged with target bits and as long as target bits are not exchanged). The advantage of the right hand side is therefore that the number of 'time step' is 1 + 3 = 4 instead of 1 + 4 = 5 on the left hand side. [|GHZN⟩ = (|0⟩^⊗N + |1⟩^⊗N)/√2.]",
+        "source.page": "2",
+        "source.version": "v1"
+      }
+    },
+    "cruz2018_fig2a": {
+      "fill": {
+        "title": "Logarithmic-depth GHZ4 preparation",
+        "context_excerpt": "Note that all entry bits are initialized to |0⟩. procedure CREATE-GHZ-STATE(2^m): if m = 0 then circuit ← connect a H gate to the only qubit; else circuit ← CREATE-GHZ-STATE(2^(m−1)); for every qubit Qi in the circuit do: expand the circuit by connecting a new qubit to a CNOT gate with the controlled qubit Qi. This algorithm in action is shown for N = 1, 2, 4, 8 on Fig. 2. … Finally, to obtain circuits for general N not a power of two one may consider the circuit for 2^m immediately above N and simply erase the last 2^m − N lines. … In general the circuit contains N gates and has ∼ log2 N time complexity. [|GHZN⟩ = (|0⟩^⊗N + |1⟩^⊗N)/√2.]",
+        "source.page": "2",
+        "source.version": "v1"
+      }
+    },
+    "cruz2018_fig2b": {
+      "fill": {
+        "title": "Logarithmic-depth GHZ8 preparation",
+        "context_excerpt": "Note that all entry bits are initialized to |0⟩. procedure CREATE-GHZ-STATE(2^m): if m = 0 then circuit ← connect a H gate to the only qubit; else circuit ← CREATE-GHZ-STATE(2^(m−1)); for every qubit Qi in the circuit do: expand the circuit by connecting a new qubit to a CNOT gate with the controlled qubit Qi. This algorithm in action is shown for N = 1, 2, 4, 8 on Fig. 2. … Finally, to obtain circuits for general N not a power of two one may consider the circuit for 2^m immediately above N and simply erase the last 2^m − N lines. … In general the circuit contains N gates and has ∼ log2 N time complexity. [|GHZN⟩ = (|0⟩^⊗N + |1⟩^⊗N)/√2.]",
+        "source.page": "2",
+        "source.version": "v1"
+      }
+    },
+    "cruz2018_fig4": {
+      "fill": {
+        "title": "Linear-complexity W4 preparation",
+        "context_excerpt": "Both constructions use the building block B(p) with parameter 0 < p < 1 in Fig. 3 where the rotation matrix is G(p) = [[√p, −√(1−p)], [√(1−p), √p]]. Note that for p = 1/2 this is the transposed Hadamard gate. In practice we will only use the following relations B(p)|00⟩ = |00⟩, B(p)|10⟩ = √p|10⟩ + √(1−p)|01⟩. This circuit is best described through a simple example for N = 4 given on Fig. 4. It is perhaps instructive to briefly go through the calculation of the output. The initial state is |1000⟩. After the first B(1/4) block it becomes √(1/4)|1000⟩ + √(3/4)|0100⟩. After the B(1/3) block we find the intermediate state √(1/4)|1000⟩ + √(3/4 · 1/3)|0100⟩ + √(3/4 · 2/3)|0010⟩ and after the last block B(1/2) we get the final state √(1/4)|1000⟩ + √(3/4 · 1/3)|0100⟩ + √(3/4 · 2/3 · 1/2)|0010⟩ + √(3/4 · 2/3 · 1/2)|0001⟩ = |W4⟩.",
+        "source.page": "3",
+        "source.version": "v1"
+      }
+    },
+    "cruz2018_fig5": {
+      "fill": {
+        "title": "Logarithmic-complexity W8 preparation",
+        "context_excerpt": "Both constructions use the building block B(p) with parameter 0 < p < 1 in Fig. 3 where the rotation matrix is G(p) = [[√p, −√(1−p)], [√(1−p), √p]]. Note that for p = 1/2 this is the transposed Hadamard gate. In practice we will only use the following relations B(p)|00⟩ = |00⟩, B(p)|10⟩ = √p|10⟩ + √(1−p)|01⟩. We start with the particularly transparent special case when the number of qubits is a power of two, namely N = 2^m. The circuit construction is illustrated for N = 8 on Fig. 5 and the generalization to arbitrary powers of two is manifest. … The circuit is particularly simple as it involves only the controlled-G(1/2) gate (basically equivalent to a controlled Hadamard) and CNOT. For the entry of the circuit, the top qubit is set to |1⟩ while all other qubits are initialized to |0⟩. [|WN⟩ = (|100…0⟩ + |010…0⟩ + ⋯ + |000…1⟩)/√N.]",
+        "source.page": "3",
+        "source.version": "v1"
+      }
+    },
+    "devitt2009_fig2": {
+      "fill": {
+        "title": "Encoder for the 3-qubit bit-flip code",
+        "context_excerpt": "The 3-qubit code encodes a single logical qubit into three physical qubits with the property that it can correct for a single, σx, bit-flip error. The two logical basis states |0⟩L and |1⟩L are defined as, |0⟩L = |000⟩, |1⟩L = |111⟩, such that an arbitrary single qubit state |ψ⟩ = α|0⟩ + β|1⟩ is mapped to, α|0⟩ + β|1⟩ → α|0⟩L + β|1⟩L = α|000⟩ + β|111⟩ = |ψ⟩L. Fig. 2 illustrates the quantum circuit required to encode a single logical qubit via the initialization of two ancilla qubits and two CNOT gates.",
+        "source.page": "8",
+        "source.version": "v4"
+      }
+    },
+    "devitt2009_fig4": {
+      "fill": {
+        "title": "Encoder for Shor's 9-qubit code",
+        "context_excerpt": "The nine qubit error correcting code was first developed by Shor (Sho95) in 1995 and is based largely on the 3-qubit repetition code. The Shor code is a degenerate single error correcting code, able to correct a logical qubit from one bit-flip, one phase-flip or one of each, on any of the nine physical qubits. … The two basis states for the code are, |0⟩L = (1/√8)(|000⟩ + |111⟩)(|000⟩ + |111⟩)(|000⟩ + |111⟩), |1⟩L = (1/√8)(|000⟩ − |111⟩)(|000⟩ − |111⟩)(|000⟩ − |111⟩) and the circuit to perform the encoding is shown in Fig. 4.",
+        "source.page": "10",
+        "source.version": "v4",
+        "claims_source_text": "\"|0⟩L = (1/√8)(|000⟩ + |111⟩)(|000⟩ + |111⟩)(|000⟩ + |111⟩)\" (Eq. 34, page 10)"
+      }
+    },
+    "devitt2009_fig5": {
+      "fill": {
+        "title": "Z-error correction for the 9-qubit code",
+        "context_excerpt": "Correction for X errors, for each block of three qubits encoded to (|000⟩ ± |111⟩)/√2 is identical to the three qubit code shown earlier. By performing the correction circuit shown in Fig. 3 for each block of three qubits, single σx ≡ X errors can be detected and corrected. Phase errors (σz ≡ Z) are corrected by examining the sign differences between the three blocks. The circuit shown in Fig. 5 achieves this. The first set of six CNOT gates compares the sign of blocks one and two and the second set of CNOT gates compares the sign for blocks two and three. Note that a phase flip on any one qubit in a block of three has the same effect, this is why the 9-qubit code is referred to as a degenerate code.",
+        "source.page": "11",
+        "source.version": "v4",
+        "claims_source_text": "\"The first set of six CNOT gates compares the sign of blocks one and two and the second set of CNOT gates compares the sign for blocks two and three.\" (page 10). The paper does not tabulate the ancilla results for each block."
+      }
+    },
+    "devitt2009_fig6": {
+      "fill": {
+        "title": "Error detection for the 4-qubit code",
+        "context_excerpt": "The simplest error detecting circuit is the 4-qubit code (GBP97). This encodes two logical qubits on to four physical qubits with the ability to detect a single error on either of the two logical qubits. The four basis states for the code are, |00⟩ = (|0000⟩ + |1111⟩)/√2, |01⟩ = (|1100⟩ + |0011⟩)/√2, |10⟩ = (|1010⟩ + |0101⟩)/√2, |11⟩ = (|0110⟩ + |1001⟩)/√2. Fig. 6 illustrates the error detection circuit that can be utilized to detect a single bit and/or phase flip on one of these encoded qubits. If a single bit and/or phase flip occurs on one of the four qubits then the ancilla qubits will be measured in the state |1⟩. … Regardless of the location of the bit flip, the ancilla system is measured in the state |10⟩. Similarly if one considers a single phase error on any of the four qubits the ancilla measurement will return |01⟩.",
+        "source.page": "13",
+        "source.version": "v4"
+      }
+    },
+    "maslov2015_fig3": {
+      "fill": {
+        "title": "Relative-phase Toffoli (controlled-controlled-iX)",
+        "context_excerpt": "There are more symmetries and properties to this circuit than those that necessarily meet the eye on the first glance. In particular, • Gates 1-10 implement a type-{c} special form relative phase Toffoli gate S^c RTOF(a, b; c) = diag{1, 1, 1, 1, 1, 1, [[0, i], [i, 0]]}, whereas gates 2-10 implement a relative phase Toffoli gate RTOF(a, b; c) = diag{1, 1, 1, 1, 1, −1, [[0, −i], [i, 0]]}. • First gate, the controlled-Z, can be moved to the end of the circuit, resulting in the construction of the type-{c} special form relative phase Toffoli gate S^c RTOF(a, b; c) = diag{1, 1, 1, 1, 1, 1, [[0, −i], [−i, 0]]}. • The circuit given by the gates 2-10 is self-inverse. • Qubits a and b may be interchanged.",
+        "source.page": "8",
+        "source.version": "v2"
+      },
+      "note": "The context's gates 1-10 matrix diag{1,1,1,1,1,1,[[0,i],[i,0]]} equals the reference exactly (checked, a = q[0] as most significant bit)."
+    },
+    "maslov2015_fig4": {
+      "fill": {
+        "title": "Relative-phase Toffoli-4",
+        "context_excerpt": "We found no relative phase Toffoli-4 implementations in the literature, but realized that one may be constructed as follows. Consider circuit in Figure 3, gates 2-10. Replace CNOT(a; c) with a type-{c} special form relative phase Toffoli gate S^c RTOF(x, a; c); this operation introduces a new qubit, x. The result is an RTOF(x, a, b; c). Figure 4 illustrates the result of such a procedure for SRTOF selection per Figure 3 (observe that the controlled-Z was commuted through the Hadamard gate to obtain the CNOT). In the matrix form, the gate looks as follows, diag{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, i, −i, [[0, 1], [−1, 0]]}.",
+        "source.page": "10",
+        "source.version": "v2"
+      },
+      "note": "The context's 16 × 16 matrix equals the reference exactly (checked)."
+    },
+    "bartschi2019_fig2": {
+      "fill": {
+        "title": "Dicke state D(5,3) preparation with SCS gates",
+        "context_excerpt": "Dicke state |D^n_ℓ⟩ := C(n, ℓ)^(−1/2) Σ_{x ∈ {0,1}^n, wt(x) = ℓ} |x⟩. … Lemma 2. The following inductive construction of U_{n,k} is consistent with Definition 2 … Proof. We show by induction over n that for all ℓ ≤ k we have U_{n,k} |0⟩^⊗(n−ℓ) |1⟩^⊗ℓ = |D^n_ℓ⟩. … Hence we can build a complete SCS_{n,k} gate starting with the two-qubit gate (i) followed the k − 1 three-qubit gates (ii)ℓ order by increasing ℓ. For an illustration of SCS_{5,3}, SCS_{4,3}, SCS_{3,2} and SCS_{2,1} – together composing U_{5,3} – see Figure 2. The example can also be opened and verified in Quirk [11] following this link.",
+        "source.page": "7",
+        "source.version": "v1"
+      }
+    },
+    "brassard1996_teleport": {
+      "fill": {
+        "title": "Teleportation as a quantum circuit",
+        "context_excerpt": "In addition to the quantum exclusive-or, we shall need two single-qubit rotations L and R, and two single-qubit conditional phase-shifts S and T. Rotation L sends |0⟩ to (|0⟩ + |1⟩)/√2 and |1⟩ to (−|0⟩ + |1⟩)/√2, whereas R sends |0⟩ to (|0⟩ − |1⟩)/√2 and |1⟩ to (|0⟩ + |1⟩)/√2. Note that LR|ψ⟩ = RL|ψ⟩ = |ψ⟩ for any qubit |ψ⟩. Conditional phase-shift S sends |0⟩ to i|0⟩ and leaves |1⟩ undisturbed, whereas T sends |0⟩ to −|0⟩ and |1⟩ to −i|1⟩. In terms of unitary matrices, the operations are L = (1/√2)[[1, −1], [1, 1]], R = (1/√2)[[1, 1], [−1, 1]], S = [[i, 0], [0, 1]] and T = [[−1, 0], [0, −i]]. The teleportation circuit. Consider the following quantum circuit. Please disregard the dashed line for the moment. … Let |ψ⟩ be an arbitrary one-qubit state. Consider what happens if you feed |ψ00⟩ in this circuit, that is if you set upper input a to |ψ⟩ and both other inputs b and c to |0⟩. It is a straightforward exercise to verify that state |ψ⟩ will be transferred to the lower output z, whereas both other outputs x and y will come out in state |φ⟩ = (|0⟩ + |1⟩)/√2. In other words the output will be |φφψ⟩.",
+        "source.page": "2",
+        "source.version": "v1",
+        "caption": ""
+      },
+      "note": "The paper gives the circuit no caption (it is introduced in the text as 'the following quantum circuit'), so caption is left empty."
+    },
+    "cuccaro2004_fig1": {
+      "fill": {
+        "title": "In-place majority gate (MAJ)",
+        "context_excerpt": "Our goal is to compute the sum of two n-bit numbers a and b. Write a = a_{n−1} ⋯ a0, with a0 the lowest-order bit, and similarly write b = b_{n−1} ⋯ b0. We use Ai and Bi to denote the memory locations where ai and bi are initially stored. We will add a and b in place; at the end, Bi will contain si, the ith bit of the sum. There is one additional output location, Z, for the high bit sn. We define the carry string for a and b recursively: Let c0 = 0, and let c_{i+1} = MAJ(ai, bi, ci) for i ≥ 0. Note that MAJ(ai, bi, ci) = ai bi ⊕ ai ci ⊕ bi ci. We then have si = ai ⊕ bi ⊕ ci for all i < n, and sn = cn. The first component of our adder, depicted in Figure 1, is a gate that computes the majority of three bits in place. We build our circuits out of negations, CNOTs, and Toffoli gates; time flows from left to right in our circuit diagrams. For the in-place majority, we apply first two CNOTs and then one Toffoli. The effect of using these two gates together is shown in Figure 3. Suppose that we have just computed the carry bit ci. We apply the MAJ gate, which writes c_{i+1} into Ai. We then continue our computation. After we are done using c_{i+1}, we apply the UMA gate, which restores ai to Ai and ci to A_{i−1} and writes si to Bi.",
+        "source.page": "2",
+        "source.version": "v1",
+        "claims_source_text": "\"Suppose that we have just computed the carry bit ci. We apply the MAJ gate, which writes c_{i+1} into Ai.\" (page 2); Figure 3 labels the MAJ inputs ci, bi, ai and outputs ci ⊕ ai, bi ⊕ ai, c_{i+1} (page 3)."
+      }
+    },
+    "cuccaro2004_fig2b": {
+      "fill": {
+        "title": "UnMajority-and-Add gate (UMA), 3-CNOT version",
+        "context_excerpt": "Our goal is to compute the sum of two n-bit numbers a and b. Write a = a_{n−1} ⋯ a0, with a0 the lowest-order bit, and similarly write b = b_{n−1} ⋯ b0. We use Ai and Bi to denote the memory locations where ai and bi are initially stored. We will add a and b in place; at the end, Bi will contain si, the ith bit of the sum. There is one additional output location, Z, for the high bit sn. We define the carry string for a and b recursively: Let c0 = 0, and let c_{i+1} = MAJ(ai, bi, ci) for i ≥ 0. Note that MAJ(ai, bi, ci) = ai bi ⊕ ai ci ⊕ bi ci. We then have si = ai ⊕ bi ⊕ ci for all i < n, and sn = cn. The second component, depicted in Figure 2, is an \"UnMajority and Add\", or UMA, gate. We give two versions, each of which computes the same function on the qubits. The first is conceptually simpler, but the second admits greater parallelism. The effect of using these two gates together is shown in Figure 3. Suppose that we have just computed the carry bit ci. We apply the MAJ gate, which writes c_{i+1} into Ai. We then continue our computation. After we are done using c_{i+1}, we apply the UMA gate, which restores ai to Ai and ci to A_{i−1} and writes si to Bi.",
+        "source.page": "2",
+        "source.version": "v1",
+        "caption": "Figure 2: Two implementations of the UMA gate. (b) 3-CNOT version",
+        "claims_source_text": "\"After we are done using c_{i+1}, we apply the UMA gate, which restores ai to Ai and ci to A_{i−1} and writes si to Bi.\" (page 2); \"si = ai ⊕ bi ⊕ ci\" (page 2)."
+      }
+    },
+    "cuccaro2004_fig6": {
+      "fill": {
+        "title": "Ripple-carry adder for n = 6",
+        "context_excerpt": "Our circuit uses 2n + O(1) Toffoli gates, 5n + O(1) CNOT gates, and 2n + O(1) negations; the depth is 2n + O(1). … See Figure 5 for a pseudocode version of the adder, and Figure 6 for a pictorial version. Our goal is to compute the sum of two n-bit numbers a and b. Write a = a_{n−1} ⋯ a0, with a0 the lowest-order bit, and similarly write b = b_{n−1} ⋯ b0. We use Ai and Bi to denote the memory locations where ai and bi are initially stored. We will add a and b in place; at the end, Bi will contain si, the ith bit of the sum. There is one additional output location, Z, for the high bit sn. We define the carry string for a and b recursively: Let c0 = 0, and let c_{i+1} = MAJ(ai, bi, ci) for i ≥ 0. Note that MAJ(ai, bi, ci) = ai bi ⊕ ai ci ⊕ bi ci. We then have si = ai ⊕ bi ⊕ ci for all i < n, and sn = cn. Figure 5 (the ripple-carry adder for n ≥ 4): input: Ai = ai, Bi = bi, Z = z, X = 0; output: Ai = ai, Bi = si, Z = z ⊕ sn, X = 0.",
+        "source.page": "4",
+        "source.version": "v1"
+      }
+    },
+    "debnath2016_fig3c": {
+      "fill": {
+        "title": "Bernstein–Vazirani circuit on 5 ions",
+        "context_excerpt": "The Bernstein-Vazirani algorithm is a variant of the DJ algorithm where the oracle function is an inner product of two n-bit strings: fc(x) = c · x. Here, the aim is to determine the vector c = {c1 c2 … cn} in a single trial [12]. We program all 16 instances of the four-bit oracle that evaluate the function fc(x) ⊕ X5. This is achieved by applying a particular pattern of CNOT gates, determined by c, between x = {X1 X2 X3 X4} and X5 = (|0⟩ − |1⟩)/√2 (Fig 3c). For example, if c = {0101} then CNOT gates are applied between X2, X5 and X4, X5. We start with a superposition state |x⟩ = (1/√16) Σ_{k=0}^{15} |k⟩, followed by the oracle. Finally, applying a global Ry(π/2) rotation produces the output state c̄, which is the inverse of c. In the experiment, a single-shot measurement of the correct outcome c̄ is obtained with a probability of 0.903(2) (Fig 3d), averaged over all possible oracle states.",
+        "source.page": "3",
+        "source.version": "v3",
+        "caption": "Figure 3. Quantum Algorithms. … (c) The Bernstein-Vazirani algorithm circuit. The shaded region contains programmed CNOT gate combinations used to implement different oracle states c. (d) Measured output population for various oracle states. The output is the inverted oracle state c̄."
+      },
+      "note": "The paper itself says the output is c̄, the inverse of c, so 1010 for c = 0101 is the paper's own claim, not a convention mismatch. The context now gives this item a checkable claim."
+    },
+    "figgatt2017_fig1c": {
+      "fill": {
+        "title": "Grover search with a single-solution Boolean oracle marking |011⟩",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … Here, we perform the Grover search algorithm on n = 3 qubits, which corresponds to a search database of size N = 2^n = 8. All searches are performed with a single iteration. For a single-solution algorithm (t = 1), the algorithmic probability of measuring the correct state after one iteration is 78.125% [2].",
+        "source.page": "2",
+        "source.version": "v1",
+        "caption": "FIG. 1. … (b) General circuit diagram for a Grover search algorithm using a Boolean oracle, depicted using standard quantum circuit diagram notation [15]. The last qubit qa is the ancilla qubit. (c) Example single-solution Boolean oracle marking the |011⟩ state.",
+        "claims_source_text": "\"For a single-solution algorithm (t = 1), the algorithmic probability of measuring the correct state after one iteration is … 78.125% [2]\" (page 1)"
+      }
+    },
+    "figgatt2017_fig1e": {
+      "fill": {
+        "title": "Grover search with a two-solution phase oracle marking |011⟩ and |101⟩",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … In the two-solution case (t = 2), where two states are marked as correct answers during the oracle stage and both states' amplitudes are amplified in the algorithm's amplification stage, the probability of measuring one of the two correct answers is 100% for the quantum case.",
+        "source.page": "2",
+        "source.version": "v1",
+        "caption": "FIG. 1. … (d) General circuit diagram for a Grover search algorithm using a phase oracle. (e) Example two-solution phase oracle marking the |011⟩ and |101⟩ states.",
+        "claims_source_text": "Output label in Fig. 1(e): (1/√2)(|011⟩ + |101⟩) (page 2). \"In the two-solution case (t = 2) … the probability of measuring one of the two correct answers is 100% for the quantum case\" (page 1)."
+      }
+    },
+    "figgatt2017_table_t2r1_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 010, 110",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 110; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 110\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 110; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 110 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t2r1_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 010, 110",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 110; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 110\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 110; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 110 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t2r2_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 010, 111",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 111; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 111\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 111; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 111 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t2r2_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 010, 111",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 111; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 111\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 111; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 111 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t2r3_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 011, 100",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 011, 100; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 011, 100\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 011, 100; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 011, 100 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t2r3_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 011, 100",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 011, 100; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 011, 100\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 011, 100; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 011, 100 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t3r1_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 010, 100",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 100; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 100\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 100; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 100 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t3r1_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 010, 100",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 100; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 100\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 100; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 100 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t3r2_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 010, 101",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 101; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 101\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 101; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 101 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t3r2_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 010, 101",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "10",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 101; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 101\" (page 10, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 101; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 101 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r1_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 001, 110",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 001, 110; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 001, 110\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 001, 110; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 001, 110 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r1_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 001, 110",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 001, 110; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 001, 110\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 001, 110; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 001, 110 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r2_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 001, 111",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 001, 111; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 001, 111\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 001, 111; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 001, 111 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r2_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 001, 111",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 001, 111; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 001, 111\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 001, 111; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 001, 111 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r3_boolean": {
+      "fill": {
+        "title": "Two-solution boolean oracle marking 010, 011",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 011; Bit-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 011\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 011; bit-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 011 (q1 leftmost), matching the row label."
+    },
+    "figgatt2017_table_t4r3_phase": {
+      "fill": {
+        "title": "Two-solution phase oracle marking 010, 011",
+        "context_excerpt": "We examine two alternative methods of encoding the marked state within the oracle. … The previously-undemonstrated Boolean method requires the use of an ancilla qubit initialized to |1⟩, as shown in Figure 1(b). The oracle is determined by constructing a circuit out of NOT and C^k(NOT) (k ≤ n) gates such that, were the oracle circuit to be implemented classically, the ancilla bit would flip if and only if the input to the circuit is one of the marked states. … On a quantum computer, because the initialization sets up an equal superposition of all possible input states, the C^n(NOT) gate targeted on the ancilla provides a phase kickback that flips the phase of the marked state(s) in the data qubits. An example oracle is shown in Figure 1(c) to illustrate this. The phase method of oracle implementation does not require the ancilla qubit. Instead, the oracle is implemented with a circuit consisting of Z and C^k(Z) (k ≤ n − 1) gates that directly flip the phase(s) of the state(s) to be marked (see Figures 1(d-e)). … The oracles were implemented as per the circuit diagrams shown in Table I for single-solution oracles and Table II for two-solution oracles.",
+        "source.page": "11",
+        "source.version": "v1",
+        "caption": "TABLE II: Table of all oracles used for the two-solution Grover search algorithm. (Row: marked 010, 011; Phase-Flip Oracle column.)",
+        "claims_source_text": "Table II row label \"Marked 010, 011\" (page 11, v1). The transcription marks the same pair (checked)."
+      },
+      "replace": {
+        "source.figure": "Table II (marked 010, 011; phase-flip oracle)"
+      },
+      "note": "These circuits are in Table II (two-solution oracles) of v1, not Table I. Row identified from the reference: it marks 010, 011 (q1 leftmost), matching the row label."
+    },
+    "moran2025_fig1_left": {
+      "fill": {
+        "title": "Deterministic W3 preparation",
+        "context_excerpt": "|W3⟩ = (|001⟩ + |010⟩ + |100⟩)/√3. … A |W^n⟩ state is an n-qubit Dicke state with n − 1 excitations, i.e. |D^(n−1)_n⟩. … For three qubits, the Dicke state with a single excitation corresponds to the standard |W3⟩ state, whereas the Dicke state with two excitations corresponds to a state denoted |W^3⟩. The latter can be obtained by applying a local Pauli-X operation to each qubit of the |W3⟩ state. As illustrated in Fig. 1, we begin with a |W3⟩ state with qubits {w1, w2, w3}, which itself can be efficiently prepared using known fusion [29] or expansion [36] techniques.",
+        "source.page": "3",
+        "source.version": "v2"
+      },
+      "replace": {
+        "source.title": "Expanding a 4-qubit Dicke State to a 5-qubit Dicke State with Limited Qubit Access",
+        "source.authors": "Thapa, Moran, Vu, Ozaydin"
+      },
+      "note": "Caption says |W^3⟩, which in this paper's notation is the two-excitation state, but the figure labels the output |W_3⟩ and no Ry angle (filled or open control) makes W^3: the best overlap is 0 (checked). Caption-figure inconsistency in the paper; the reference makes |W_3⟩."
+    },
+    "moran2025_fig1_right": {
+      "fill": {
+        "title": "Expanding W3 into the Dicke state D4(2)",
+        "context_excerpt": "|W3⟩ = (|001⟩ + |010⟩ + |100⟩)/√3. … A |W^n⟩ state is an n-qubit Dicke state with n − 1 excitations, i.e. |D^(n−1)_n⟩. … For three qubits, the Dicke state with a single excitation corresponds to the standard |W3⟩ state, whereas the Dicke state with two excitations corresponds to a state denoted |W^3⟩. The latter can be obtained by applying a local Pauli-X operation to each qubit of the |W3⟩ state. As illustrated in Fig. 1, we begin with a |W3⟩ state with qubits {w1, w2, w3} … To this state, we append an ancillary qubit a1 initialized in the computational basis state |0⟩. We then apply a carefully designed sequence of single- and multi-qubit gates that transform the combined four-qubit system into the Dicke state |D^(2)_4⟩ with qubits {d1, d2, d3, d4}. … |W3⟩ ⊗ |0⟩ → X^4 CNOT^{4;3} CNOT^{4;2} CNOT^{4;1} H^4 (|W3⟩ ⊗ |0⟩) = |D^(2)_4⟩, where |D^(2)_4⟩ = (|1100⟩ + |1010⟩ + |1001⟩ + |0110⟩ + |0101⟩ + |0011⟩)/√6.",
+        "source.page": "3",
+        "source.version": "v2"
+      },
+      "replace": {
+        "source.title": "Expanding a 4-qubit Dicke State to a 5-qubit Dicke State with Limited Qubit Access",
+        "source.authors": "Thapa, Moran, Vu, Ozaydin"
+      }
+    },
+    "moran2025_fig2": {
+      "fill": {
+        "title": "Expanding D4(2) to D5(3) with limited qubit access",
+        "context_excerpt": "|D^(3)_5⟩ = (|11100⟩ + |11010⟩ + |11001⟩ + |10110⟩ + |10101⟩ + |10011⟩ + |01110⟩ + |01101⟩ + |01011⟩ + |00111⟩)/√10. … The measurement outcome of a2 determines the success or failure of the expansion process. With a success probability of ps = 5/6, the measurement yields the |0⟩ state, indicating that the five qubits {d1, d2, d3, d4, a1} are now collectively in the Dicke state |D^(3)_5⟩. … Conversely, with failure probability pf = 1/6, the measurement yields the |1⟩ outcome, signifying that the expansion attempt was unsuccessful. However, this outcome does not fully destroy the entanglement; instead, the original four-qubit Dicke state is reduced to the three-qubit Dicke-like state |W3L⟩ = |110⟩/2 + |101⟩/2 + |011⟩/√2. … The circuit employs a combination of single-qubit gates—specifically the Hadamard (H) and Pauli-X (X) gates—as well as multiqubit gates including CNOT (controlled-NOT), CH (controlled-Hadamard), CCNOT (controlled-controlled-NOT or Toffoli), and CCCNOT (controlled-controlled-controlled-NOT) operations.",
+        "source.page": "4",
+        "source.version": "v2",
+        "claims_source_text": "\"With a success probability of ps = 5/6, the measurement yields the |0⟩ state, indicating that the five qubits {d1, d2, d3, d4, a1} are now collectively in the Dicke state |D^(3)_5⟩.\" (page 4)"
+      },
+      "replace": {
+        "source.title": "Expanding a 4-qubit Dicke State to a 5-qubit Dicke State with Limited Qubit Access",
+        "source.authors": "Thapa, Moran, Vu, Ozaydin"
+      }
+    }
+  }
+}

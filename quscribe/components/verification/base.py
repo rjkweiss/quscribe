@@ -128,7 +128,8 @@ class CircuitComparisonCheck(VerificationCheck):
 
     Subclasses decide where the comparison circuit comes from: an independent
     reading of the figure (reference-free) or the true reference circuit
-    (oracle upper bound).
+    (oracle upper bound). Measurements must match too: measuring the wrong
+    qubit is a misreading the unitary alone cannot reveal.
     """
 
     comparison_description: str
@@ -173,6 +174,7 @@ class CircuitComparisonCheck(VerificationCheck):
             self._comparison_circuit(),
             self._fidelity_threshold,
             self.comparison_description,
+            compare_measurements=True,
         )
         fidelity_note = f"(fidelity {comparison.fidelity:.4f})"
         if comparison.is_equivalent:

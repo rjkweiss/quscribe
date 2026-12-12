@@ -27,6 +27,8 @@ follows these rules:
     {QUBIT_ORDER_CONVENTION}
 - Use gates from stdgates.inc: h, x, y, z, s, sdg, t, tdg, sx, rx, ry, rz, p,
     cx, cy, cz, ch, cp, crx, cry, crz, swap, ccx, cswap.
+- Write gate names in lowercase and apply each gate as `cx q[0], q[1];`,
+    not `CX q[0], q[1];` or `cx(q[0], q[1]);`.
 - Write controlled phase gates with cp: a controlled-S is `cp(pi/2)` and a
     controlled-T is `cp(pi/4)`.
 - Use numeric angles, writing multiples of pi with the `pi` constant, e.g.
@@ -34,7 +36,9 @@ follows these rules:
 - When the figure groups gates in a labelled box (such as U_f, Oracle or QFT†),
     declare that group as a `gate` named after the label, using letters, digits
     and underscores only (e.g. `U_f`, `QFT_dagger`), and apply it where the
-    box appears, so the program keeps the figure's structure.
+    box appears, so the program keeps the figure's structure. A gate names
+    its qubit arguments: `gate U_f a, b {{ cx a, b; }}`, applied as
+    `U_f q[0], q[1];`.
 - A dashed outline only groups gates: when wires run through it, the gates
     drawn inside are its contents, even if there is only one. A box is opaque
     only when it is a solid block with no gates visible inside. Build an
@@ -42,11 +46,16 @@ follows these rules:
     (e.g. "f(x) = x0 ⊕ x2"). If an opaque box is not defined there either,
     never invent its contents: reply with the single line
     `{UNDERSPECIFIED_MARKER} <what is missing>` instead of a program.
+- The same holds for a rotation angle written only as a symbol (such as φ or
+    θ): use the value the caption or text gives it. If neither gives one,
+    never pick a value yourself; reply
+    `{UNDERSPECIFIED_MARKER} <what is missing>` instead of a program.
 - If the figure is a circuit identity (two circuits joined by "="), transcribe
     only the right-hand side.
 - Include measurements only when the figure shows them: declare `bit[n] c;`
     and write `c[i] = measure q[j];`.
 - Ignore barriers, slice labels and unlabelled dashed boxes.
+- Put only the program inside the block, without comments.
 - Return the program in a single fenced block that starts with ```qasm.
 """
 

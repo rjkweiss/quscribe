@@ -15,6 +15,7 @@ from quscribe.components.verification.base import (
     Verifier,
 )
 from quscribe.components.verification.behavioral import (
+    PaperClaim,
     PaperClaimExtractor,
     PaperClaimsCheck,
 )
@@ -39,6 +40,7 @@ class ReferenceFreeVerifier(Verifier):
         use_text_context: bool,
         fidelity_threshold: float,
         max_attempts: int,
+        fixed_claims: tuple[PaperClaim, ...] | None = None,
     ) -> None:
         """
         Create the verifier.
@@ -53,6 +55,8 @@ class ReferenceFreeVerifier(Verifier):
             fidelity_threshold: Minimum unitary fidelity for structural
                                 agreement.
             max_attempts: Model calls allowed per check request.
+            fixed_claims: Claims to test instead of extracting them (the
+                gold-claims ablation); None extracts claims with the model.
         """
         self._independent_parser = independent_parser
         self._judge_model = judge_model
@@ -60,6 +64,7 @@ class ReferenceFreeVerifier(Verifier):
         self._use_text_context = use_text_context
         self._fidelity_threshold = fidelity_threshold
         self._max_attempts = max_attempts
+        self._fixed_claims = fixed_claims
 
     def create_suite(self, circuit_input: CircuitInput) -> VerificationSuite:
         """
@@ -87,7 +92,8 @@ class ReferenceFreeVerifier(Verifier):
             PaperClaimsCheck(
                 self._claim_extractor,
                 circuit_input,
-                self._use_text_context
+                self._use_text_context,
+                self._fixed_claims
             ),
         ))
 

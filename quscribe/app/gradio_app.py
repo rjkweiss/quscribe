@@ -43,6 +43,11 @@ SAME_AS_TRANSCRIPTION_MODEL = "Same as the transcription model"
 VERIFIER_CHOICES = [SAME_AS_TRANSCRIPTION_MODEL, *MODEL_PRESETS]
 
 MAX_REPAIR_ITERATIONS_IN_UI = 5
+# Lets the Matrices tab render $$...$$ (display) and $...$ (inline) as LaTeX.
+LATEX_DELIMITERS = [
+    {"left": "$$", "right": "$$", "display": True},
+    {"left": "$", "right": "$", "display": False},
+]
 APP_INTRODUCTION = (
     "# QuScribe\n"
     "Turn a quantum circuit figure from a paper into Qiskit code, and see "
@@ -117,7 +122,8 @@ class QuScribeWebApp:
             ),
             use_text_context=use_text_context,
             max_repair_iterations=int(max_repair_iterations),
-            generator_model=MODEL_PRESETS.get(generator_choice)
+            generator_model=MODEL_PRESETS.get(generator_choice),
+            verifier_model=MODEL_PRESETS.get(verifier_choice),
         )
 
         try:
@@ -144,12 +150,6 @@ class QuScribeWebApp:
         """
         defaults = self._base_settings
         with gradio.Blocks(title="QuScribe") as interface:
-            with gradio.Accordion("Model settings", open=True):
-                preset_input = gradio.Dropdown(
-                    choices=list(MODEL_PRESETS),
-                    value=None,
-                    label="Quick choice of transcription model"
-                )
             gradio.Markdown(APP_INTRODUCTION)
             with gradio.Row():
                 with gradio.Column(scale=1):
@@ -166,6 +166,11 @@ class QuScribeWebApp:
                         lines=6,
                     )
                     with gradio.Accordion("Model settings", open=False):
+                        preset_input = gradio.Dropdown(
+                            choices=list(MODEL_PRESETS),
+                            value=None,
+                            label="Quick choice of transcription model"
+                        )
                         provider_input = gradio.Dropdown(
                             choices=PROVIDER_CHOICES,
                             value=defaults.primary_model.provider.value,
@@ -234,6 +239,10 @@ class QuScribeWebApp:
                             repair_output = gradio.Markdown()
                         with gradio.Tab("Cost and time"):
                             usage_output = gradio.Markdown()
+                        with gradio.Tab("Matrices"):
+                            matrix_output = gradio.Markdown(
+                                latex_delimiters=LATEX_DELIMITERS
+                            )
             convert_button.click(
                 fn=self.convert,
                 inputs=[
@@ -255,6 +264,7 @@ class QuScribeWebApp:
                     report_output,
                     repair_output,
                     usage_output,
+                    matrix_output
                 ],
             )
 

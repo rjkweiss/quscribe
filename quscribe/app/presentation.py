@@ -8,6 +8,7 @@ from dataclasses import dataclass, fields
 
 from PIL import Image
 
+from quscribe.core.matrix_trace import format_trace_markdown, trace_circuit
 from quscribe.core.models import (
     PipelineResult,
     RepairStep,
@@ -49,6 +50,8 @@ class ResultView:
         report_markdown: The verification checks and discrepancies.
         repair_markdown: The repair history.
         usage_markdown: Model calls, tokens and timing.
+        matrix_markdown: The final circuit's gate matrices, step matrices,
+            running product and state after each step (LaTeX).
     """
 
     label_html: str
@@ -58,6 +61,7 @@ class ResultView:
     report_markdown: str
     repair_markdown: str
     usage_markdown: str
+    matrix_markdown: str
 
     def as_outputs(self) -> tuple:
         """
@@ -103,7 +107,33 @@ def build_result_view(
             result.wall_clock_seconds,
             model_roles
         ),
+        matrix_markdown=format_matrix_markdown(result),
     )
+
+
+def format_matrix_markdown(result: PipelineResult) -> str:
+    """
+    Show the linear algebra of the final circuit, step by step.
+
+    Uses the circuit built by the generated code (what the user gets), or
+    the transcription when no code was produced.
+
+    Args:
+        result: The pipeline result.
+
+    Returns:
+        str: Markdown with LaTeX, or a note when nothing can be shown.
+    """
+    if result.generated is not None:
+        circuit = result.generated.circuit
+    elif result.parsed is not None:
+        circuit = result.parsed.circuit
+    else:
+        return NOT_PRODUCED_TEXT
+    try:
+        return format_trace_markdown(trace_circuit(circuit))
+    except ValueError as error:
+        return f"The matrices are not shown: {error}"
 
 
 def format_label_html(label: TrustLabel, error_message: str | None) -> str:
@@ -171,7 +201,9 @@ def format_repair_markdown(repair_steps: Sequence[RepairStep]) -> str:
     if not repair_steps:
         return "No repairs were made."
     sections = [
-        f"### Repair {step.iteration}: {step.label_after_repair.value}\n\n"
+        f"### Repair {step.iteration}: {step.label_after_repair.value}"
+        f"{'' if step.changed_circuit else ' (no change, so repair stopped)'}"
+        f"\n\n"
         f"Problems addressed:\n\n{_bullet_list(step.addressed_discrepancies)}"
         f"\n\n```qasm\n{step.revised_qasm}\n```"
         for step in repair_steps
@@ -207,7 +239,6 @@ def format_usage_markdown(
     )
     return "\n".join([
         *models_section,
-        f"- Model calls: {usage.call_count}",
         f"- Model calls: {usage.call_count}",
         f"- Input tokens: {usage.input_tokens:,}",
         f"- Output tokens: {usage.output_tokens:,}",

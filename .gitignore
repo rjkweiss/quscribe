@@ -10,3 +10,6 @@ quscribe.egg-info/
 ghz_*
 .DS_Store
 .vscode/
+# fine-tuning: generated data, MLX models, training runs
+models/
+results/

@@ -4,6 +4,7 @@ Tests for paper-claim parsing and evaluation (requires Qiskit).
 
 import json
 
+import numpy
 import pytest
 from qiskit import QuantumCircuit
 
@@ -180,3 +181,162 @@ def test_malformed_claim_raises_feedback_error() -> None:
             ),
             TOLERANCES
         )
+
+
+def toffoli_decomposition() -> QuantumCircuit:
+    """
+    Build the standard 15-gate Toffoli decomposition.
+
+    Returns:
+        QuantumCircuit: A circuit equal to CCX on qubits 0, 1 -> 2.
+    """
+    circuit = QuantumCircuit(3)
+    circuit.h(2)
+    circuit.cx(1, 2)
+    circuit.tdg(2)
+    circuit.cx(0, 2)
+    circuit.t(2)
+    circuit.cx(1, 2)
+    circuit.tdg(2)
+    circuit.cx(0, 2)
+    circuit.t(1)
+    circuit.t(2)
+    circuit.h(2)
+    circuit.cx(0, 1)
+    circuit.t(0)
+    circuit.tdg(1)
+    circuit.cx(0, 1)
+    return circuit
+
+
+def evaluate_circuit_claim(circuit: QuantumCircuit, claim: dict) -> bool:
+    """
+    Parse one whole-circuit claim and evaluate it.
+
+    Args:
+        circuit: The circuit to test.
+        claim: The claim entry.
+
+    Returns:
+        bool: Whether the claim holds.
+    """
+    (parsed_claim,) = parse_claims(claims_response(claim), TOLERANCES)
+    return parsed_claim.evaluate_circuit(circuit).passed
+
+
+def test_implements_gate_claim_detects_a_missing_cnot() -> None:
+    """
+    The decomposition is a Toffoli; dropping one CNOT breaks the claim.
+    """
+    claim = {"kind": "implements_gate", "gate": "Toffoli"}
+    assert evaluate_circuit_claim(toffoli_decomposition(), claim)
+    broken = toffoli_decomposition()
+    broken.data.pop(5)  # The second CX q[1] -> q[2].
+    assert not evaluate_circuit_claim(broken, claim)
+
+
+def test_qft_claims_tell_swaps_apart() -> None:
+    """
+    A QFT drawn without the final swaps matches qft_no_swaps, not qft.
+    """
+    circuit = QuantumCircuit(2)
+    circuit.h(0)
+    circuit.cp(numpy.pi / 2, 1, 0)
+    circuit.h(1)
+    assert evaluate_circuit_claim(
+        circuit, {"kind": "implements_gate", "gate": "qft_no_swaps"}
+    )
+    assert not evaluate_circuit_claim(
+        circuit, {"kind": "implements_gate", "gate": "qft"}
+    )
+    circuit.swap(0, 1)
+    assert evaluate_circuit_claim(
+        circuit, {"kind": "implements_gate", "gate": "qft"}
+    )
+
+
+def test_equivalence_with_ancilla_in_zero() -> None:
+    """
+    CX through an ancilla equals a direct CX only when the ancilla starts
+    in |0>.
+    """
+    via_ancilla = QuantumCircuit(3)
+    via_ancilla.cx(0, 2)
+    via_ancilla.cx(2, 1)
+    via_ancilla.cx(0, 2)
+    direct = "cx q[0], q[1];"  # Bare statements on the figure's wires.
+    claim = {"kind": "equivalent_circuit", "qasm": direct}
+    assert not evaluate_circuit_claim(via_ancilla, claim)
+    assert evaluate_circuit_claim(
+        via_ancilla, {**claim, "ancilla_zero": [2]}
+    )
+
+
+def check_claim(circuit: QuantumCircuit, claim: dict) -> bool:
+    """
+    Parse one claim and check it, simulating its input state if any.
+
+    Args:
+        circuit: The circuit to test.
+        claim: The claim entry.
+
+    Returns:
+        bool: Whether the claim holds.
+    """
+    (parsed_claim,) = parse_claims(claims_response(claim), TOLERANCES)
+    return parsed_claim.check(circuit).passed
+
+
+def test_claims_with_input_states() -> None:
+    """
+    Truth-table rows use "input"; the Toffoli flips the target only for 11.
+    """
+    circuit = toffoli_decomposition()
+    assert check_claim(circuit, {
+        "kind": "probability_distribution",
+        "input": "110",
+        "probabilities": {"111": 1.0},
+    })
+    assert not check_claim(circuit, {
+        "kind": "probability_distribution",
+        "input": "100",
+        "probabilities": {"101": 1.0},
+    })
+    assert check_claim(circuit, {
+        "kind": "probability_distribution",
+        "input_prep_qasm": "x q[0]; x q[1];",
+        "probabilities": {"111": 1.0},
+    })
+    with pytest.raises(ResponseValidationError, match="cannot take an input"):
+        parse_claims(claims_response(
+            {"kind": "implements_gate", "gate": "ccx", "input": "110"}
+        ), TOLERANCES)
+
+
+def test_outcome_probability_and_post_selection() -> None:
+    """
+    A single stated probability is checked alone; post-selecting a flag
+    qubit leaves the stated state on the others.
+    """
+    circuit = QuantumCircuit(3)
+    circuit.h(0)
+    circuit.cx(0, 1)
+    circuit.x(2)
+    assert evaluate_single_claim(circuit, {
+        "kind": "outcome_probability",
+        "outcome": "001",
+        "probability": 0.5,
+    })
+    assert evaluate_single_claim(circuit, {
+        "kind": "post_selected_state",
+        "measured_qubits": [2],
+        "outcome": "1",
+        "probability": 1.0,
+        "amplitudes": {"00": [0.7071, 0], "11": [0.7071, 0]},
+    })
+    assert not evaluate_single_claim(circuit, {
+        "kind": "post_selected_state",
+        "measured_qubits": [2],
+        "outcome": "1",
+        "amplitudes": {"01": 1, "10": 1},
+    })

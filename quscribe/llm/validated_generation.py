@@ -23,6 +23,10 @@ FEEDBACK_TEMPLATE = (
     "Return a corrected, complete answer in the same format."
 )
 
+# Replayed in place of an empty reply (e.g. one that spent its whole token
+# budget before writing any text): providers reject empty messages.
+EMPTY_REPLY_TEXT = "(no answer: the reply ended before any text)"
+
 
 def generate_validated(
     model: VisionLanguageModel,
@@ -69,6 +73,10 @@ def generate_validated(
                 max_attempts,
                 last_problem
             )
+            logger.debug(
+                "Rejected response (first 800 characters): %r",
+                response.text[:800],
+            )
 
             # Replay the rejected answer with feedback so the model
             # can correct itself.
@@ -76,7 +84,7 @@ def generate_validated(
                 *conversation,
                 ChatMessage(
                     role=MessageRole.ASSISTANT,
-                    text=response.text
+                    text=response.text or EMPTY_REPLY_TEXT
                 ),
                 ChatMessage(
                     role=MessageRole.USER,

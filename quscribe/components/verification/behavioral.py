@@ -7,25 +7,36 @@ output state) from the caption and paper text once per figure; each candidate
 is then simulated from the all-zeros state and every claim is evaluated
 against the simulation.
 """
-
 import logging
+import re
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
 from operator import itemgetter
 from typing import Any, TypeVar
 
 import numpy
+from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector, state_fidelity
 
 from quscribe.components.figure_context import describe_text_context
 from quscribe.components.verification.base import VerificationCheck
-from quscribe.core.circuit_analysis import simulate_statevector
+from quscribe.core.circuit_analysis import (
+    MAX_EXACT_UNITARY_QUBITS,
+    simulate_statevector,
+    strip_non_unitary_operations,
+    subspace_unitary_fidelity,
+)
 from quscribe.core.conventions import (
     BITSTRING_CONVENTION,
     QUBIT_ORDER_CONVENTION,
     swap_bitstring_endianness,
+)
+from quscribe.core.gate_library import (
+    KNOWN_GATE_NAMES,
+    as_qiskit_operator,
+    named_gate_matrix,
 )
 from quscribe.core.models import (
     CheckResult,
@@ -33,8 +44,13 @@ from quscribe.core.models import (
     CircuitInput,
     GeneratedCode,
 )
+from quscribe.core.qasm import load_model_qasm
 from quscribe.core.text_extraction import extract_json_object
-from quscribe.errors import ResponseValidationError
+from quscribe.errors import (
+    CircuitAnalysisError,
+    QasmParseError,
+    ResponseValidationError,
+)
 from quscribe.llm.base import ChatMessage, MessageRole, VisionLanguageModel
 from quscribe.llm.validated_generation import generate_validated
 
@@ -45,32 +61,82 @@ ValueType = TypeVar("ValueType")
 BINARY_DIGITS = frozenset("01")
 MAX_DISPLAYED_OUTCOMES = 8
 NEGLIGIBLE_PROBABILITY = 1e-9
+QASM_HEADER = 'OPENQASM 3.0;\ninclude "stdgates.inc";\n'
+INPUT_FIELDS = ("input", "input_amplitudes", "input_prep_qasm")
+QUBIT_INDEX = re.compile(r"q\[(\d+)\]")
 
 
 CLAIMS_SYSTEM_PROMPT = f"""
-You extract testable claims about a quantum circuit from research paper: from
-the caption and text you are given, and from any caption or annotation shown
-inside the figure image.
+You extract testable claims about a quantum circuit from a research paper: from
+the caption and text you are given, and from any caption, label or output
+state written inside the figure image.
 
-Extract only claims about the ideal, noiseless behavior of the circuit in
-the figure when it starts in the all-zeros state. Ignore experimental
-or hardware results, claims that need a different input state, and
-statements about complexity or resources other than the number of qubits.
+Extract only claims about the ideal, noiseless behavior of the circuit in the
+figure. Ignore experimental or hardware results, and statements about
+complexity or resources other than the number of qubits. Extract only what
+the paper states; never work out the behavior of the circuit yourself.
 
 {BITSTRING_CONVENTION} {QUBIT_ORDER_CONVENTION}
 
+Claim kinds:
+    - qubit_count: the number of qubits.
+    - probability_distribution: the measurement distribution, over all qubits
+    or the listed "qubits".
+    - output_state: the output state, with amplitudes over all qubits as
+    [real, imaginary] pairs.
+    - outcome_probability: the probability of ONE outcome when the paper gives
+    only that (e.g. "succeeds with probability 78%").
+    - post_selected_state: the state of the other qubits after measuring
+    "measured_qubits" and getting "outcome" (e.g. a flag qubit reads 0).
+    Give "amplitudes" over the remaining qubits in increasing index order, and
+    "probability" if the paper states how often that outcome occurs.
+    - implements_gate: the circuit equals a named gate, e.g.
+    "this is a Toffoli" or "the QFT". "gate" is one of:
+    "{", ".join(KNOWN_GATE_NAMES)}. "qubits" lists the wires the gate acts on,
+    controls first (default: all).
+    - equivalent_circuit: the figure is an identity, e.g. a gate on the left of
+    "=" and its decomposition on the right. "qasm" holds OpenQASM 3 gate
+    statements for the LEFT side, on the same wires q[0], q[1], ... as the
+    figure. When the paper gives the left side as a matrix, its rows and
+    columns follow the bitstring convention above (q[0] is the leftmost bit),
+    so check which wire is which before writing gates for it.
+For implements_gate and equivalent_circuit, list in "ancilla_zero" any
+ancilla qubits the paper says start in |0> (the identity holds only then).
+
+Claims about other input states: probability_distribution, output_state,
+outcome_probability and post_selected_state accept an input other than all
+zeros, as "input" (a bitstring such as "101") or "input_amplitudes" (like
+"amplitudes"). Use this for truth tables ("|a,b,c> maps to |a,b,c xor ab>"),
+taking a few rows as separate claims. When the figure itself prepares the
+input (X gates, or input labels such as |1> on the wires), that preparation
+is part of the circuit: a claim about that input takes no "input" field,
+because the circuit already starts from it. Use "input" only for inputs the
+circuit receives from outside.
+
+
 Reply with a single ```json block of the form:
 {{"claims": [
-  {{"kind": "qubit_count", "description": "...", "value": 3}},
+    {{"kind": "qubit_count", "description": "...", "value": 3}},
     {{"kind": "probability_distribution", "description": "...",
         "qubits": [0, 1], "probabilities": {{"00": 0.5, "11": 0.5}}}},
     {{"kind": "output_state", "description": "...",
-        "amplitudes": {{"000": [0.7071, 0.0], "111": [0.7071, 0.0]}}}}
+        "amplitudes": {{"000": [0.7071, 0.0], "111": [0.7071, 0.0]}}}},
+    {{"kind": "outcome_probability", "description": "...",
+        "qubits": [0, 1, 2], "outcome": "011", "probability": 0.781}},
+    {{"kind": "post_selected_state", "description": "...",
+        "measured_qubits": [3], "outcome": "0",
+        "amplitudes": {{"01": [0.7071, 0.0], "10": [0.7071, 0.0]}}}},
+    {{"kind": "implements_gate", "description": "...", "gate": "toffoli",
+        "qubits": [0, 1, 2]}},
+    {{"kind": "equivalent_circuit", "description": "...",
+        "qasm": "ccx q[0], q[1], q[2];",
+        "ancilla_zero": []}},
+    {{"kind": "probability_distribution", "description": "...",
+        "input": "110", "probabilities": {{"111": 1.0}}}}
 ]}}
 
-Omit "qubits" when a distribution covers every qubit. Give amplitudes over all
-qubits as [real, imaginary] pairs. Return {{"claims": []}} when neither the
-figure nor the text states such a claim.
+Omit "qubits" when a claim covers every qubit. Return {{"claims": []}} when
+neither the figure nor the text states such a claim.
 """
 
 CLAIMS_INSTRUCTION = (
@@ -98,10 +164,13 @@ class ClaimTolerances:
                                 distributions.
         state_fidelity_threshold: Minimum state fidelity for output-state
                                 claims.
+        unitary_fidelity_threshold: Minimum fidelity for implements_gate and
+                            equivalent_circuit claims.
     """
 
     probability_tolerance: float = 0.05
     state_fidelity_threshold: float = 0.99
+    unitary_fidelity_threshold: float = 0.99
 
 
 @dataclass(frozen=True)
@@ -119,15 +188,149 @@ class ClaimOutcome:
 
 
 @dataclass(frozen=True)
+class InitialState:
+    """
+    The input state a claim is about, when it is not all zeros.
+
+    Exactly one field is set. The state is built only when the circuit's
+    qubit count is known, at evaluation time.
+
+    Attributes:
+        bitstring: A basis state, q[0] leftmost (e.g. "101").
+        amplitudes: Bitstrings mapped to amplitudes, q[0] leftmost.
+        prep_qasm: OpenQASM 3 statements that prepare the input from all
+            zeros (e.g. "x q[0]; h q[1];"), or a full program.
+    """
+
+    bitstring: str | None = None
+    amplitudes: tuple[tuple[str, complex], ...] | None = None
+    prep_qasm: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: Mapping[str, Any]) -> "InitialState | None":
+        """
+        Read the optional input fields of a claim.
+
+        Args:
+            payload: The claim entry.
+
+        Returns:
+            InitialState | None: The input state, or None for all zeros.
+
+        Raises:
+            ResponseValidationError: If more than one input field is given or
+                a field is malformed.
+        """
+        given = [name for name in INPUT_FIELDS if payload.get(name)]
+        if not given:
+            return None
+        if len(given) > 1:
+            raise ResponseValidationError(
+                f"Give only one of {', '.join(INPUT_FIELDS)}."
+            )
+        if given[0] == "input":
+            bitstring = payload["input"]
+            if (
+                not isinstance(bitstring, str)
+                or not set(bitstring) <= BINARY_DIGITS
+            ):
+                raise ResponseValidationError(
+                    '"input" must be a string of 0s and 1s.'
+                )
+            return cls(bitstring=bitstring)
+        if given[0] == "input_amplitudes":
+            amplitudes = _parse_bitstring_mapping(
+                payload["input_amplitudes"],
+                _parse_amplitude,
+                "input_amplitudes",
+            )
+            _common_bitstring_length(amplitudes)
+            return cls(amplitudes=tuple(sorted(amplitudes.items())))
+        prep_qasm = payload["input_prep_qasm"]
+        if not isinstance(prep_qasm, str):
+            raise ResponseValidationError('"input_prep_qasm" must be text.')
+        return cls(prep_qasm=prep_qasm)
+
+    def describe(self) -> str:
+        """
+        Name the input for messages.
+
+        Returns:
+            str: For example ``"input |101>"``.
+        """
+        if self.bitstring is not None:
+            return f"input |{self.bitstring}>"
+        if self.amplitudes is not None:
+            terms = " + ".join(
+                f"{_format_complex(amplitude)}|{bitstring}>"
+                for bitstring, amplitude in self.amplitudes
+            )
+            return f"input {terms}"
+        return f"input prepared by `{' '.join(self.prep_qasm.split())}`"
+
+    def build(self, qubit_count: int) -> Statevector:
+        """
+        Build the input state for a circuit with ``qubit_count`` qubits.
+
+        Args:
+            qubit_count: The circuit's number of qubits.
+
+        Returns:
+            Statevector: The input state, in Qiskit's qubit order.
+
+        Raises:
+            CircuitAnalysisError: If the input does not fit the circuit.
+        """
+        if self.bitstring is not None:
+            if len(self.bitstring) != qubit_count:
+                raise CircuitAnalysisError(
+                    f"the {self.describe()} has {len(self.bitstring)} bits "
+                    f"but the circuit has {qubit_count} qubits"
+                )
+            return Statevector.from_label(
+                swap_bitstring_endianness(self.bitstring)
+            )
+        if self.amplitudes is not None:
+            length = len(self.amplitudes[0][0])
+            if length != qubit_count:
+                raise CircuitAnalysisError(
+                    f"the input state covers {length} qubits but the circuit "
+                    f"has {qubit_count}"
+                )
+            vector = numpy.zeros(2**qubit_count, dtype=complex)
+            for bitstring, amplitude in self.amplitudes:
+                index = int(swap_bitstring_endianness(bitstring), 2)
+                vector[index] = amplitude
+            return Statevector(vector / numpy.linalg.norm(vector))
+        try:
+            prep_circuit, _ = load_model_qasm(
+                _as_program(self.prep_qasm, qubit_count)
+            )
+        except QasmParseError as error:
+            raise CircuitAnalysisError(
+                f"the input preparation is not valid: {error}"
+            ) from error
+        if prep_circuit.num_qubits != qubit_count:
+            raise CircuitAnalysisError(
+                f"the input preparation has {prep_circuit.num_qubits} qubits "
+                f"but the circuit has {qubit_count}"
+            )
+        return Statevector(strip_non_unitary_operations(prep_circuit))
+
+
+@dataclass(frozen=True)
 class PaperClaim(ABC):
     """
     A testable statement from the paper about the circuit's ideal behavior.
 
     Attributes:
         description: The claim as described in the paper.
+        initial_state: The input the claim is about; None means all zeros.
+            Keyword-only, so subclasses can add fields without defaults.
     """
 
     description: str
+    initial_state: InitialState | None = field(default=None, kw_only=True)
 
     @classmethod
     @abstractmethod
@@ -150,10 +353,32 @@ class PaperClaim(ABC):
             ResponseValidationError: If the payload is malformed.
         """
 
+    def check(self, circuit: QuantumCircuit) -> ClaimOutcome:
+        """
+        Test the claim on a circuit, simulating its input state if it has one.
+
+        Args:
+            circuit: The candidate circuit.
+
+        Returns:
+            ClaimOutcome: Whether the claim holds, with an explanation.
+
+        Raises:
+            CircuitAnalysisError: If the circuit cannot be simulated.
+        """
+        return _evaluate_claim(self, circuit, {})
+
+
+@dataclass(frozen=True)
+class StateClaim(PaperClaim):
+    """
+    A claim tested on the circuit's output state for one input.
+    """
     @abstractmethod
     def evaluate(self, statevector: Statevector) -> ClaimOutcome:
         """
-        Test the claim against a simulated output state.
+        Test the claim against a simulated output state. The caller must
+        simulate from ``initial_state``; ``check`` does that for you.
 
         Args:
             statevector: The candidate's ideal output state.
@@ -164,7 +389,29 @@ class PaperClaim(ABC):
 
 
 @dataclass(frozen=True)
-class QubitCountClaim(PaperClaim):
+class CircuitClaim(PaperClaim):
+    """
+    A claim about the whole operation (its unitary), not one output state.
+    """
+
+    @abstractmethod
+    def evaluate_circuit(self, circuit: QuantumCircuit) -> ClaimOutcome:
+        """
+        Test the claim against the candidate circuit.
+
+        Args:
+            circuit: The candidate circuit.
+
+        Returns:
+            ClaimOutcome: Whether the claim holds, with an explanation.
+
+        Raises:
+            CircuitAnalysisError: If the unitary cannot be computed.
+        """
+
+
+@dataclass(frozen=True)
+class QubitCountClaim(StateClaim):
     """
     The paper states how many qubits the circuit uses.
 
@@ -225,7 +472,7 @@ class QubitCountClaim(PaperClaim):
 
 
 @dataclass(frozen=True)
-class ProbabilityDistributionClaim(PaperClaim):
+class ProbabilityDistributionClaim(StateClaim):
     """
     The paper states the ideal measurement distribution over some or
     all qubits.
@@ -336,7 +583,7 @@ class ProbabilityDistributionClaim(PaperClaim):
 
 
 @dataclass(frozen=True)
-class OutputStateClaim(PaperClaim):
+class OutputStateClaim(StateClaim):
     """
     The paper states the ideal output state of the circuit.
 
@@ -423,10 +670,446 @@ class OutputStateClaim(PaperClaim):
         )
 
 
+@dataclass(frozen=True)
+class OutcomeProbabilityClaim(StateClaim):
+    """
+    The paper states the probability of a single outcome, e.g. a success rate.
+
+    A full distribution claim would be wrong here: the paper says nothing
+    about how the remaining probability is spread.
+
+    Attributes:
+        outcome: The bitstring, first listed qubit leftmost.
+        probability: The stated probability.
+        qubit_indices: The measured qubits, or None for all qubits in order.
+        tolerance: Maximum absolute difference to pass.
+    """
+
+    outcome: str
+    probability: float
+    qubit_indices: tuple[int, ...] | None
+    tolerance: float
+
+    @classmethod
+    def from_payload(
+        cls, payload: Mapping[str, Any], tolerances: ClaimTolerances
+    ) -> "OutcomeProbabilityClaim":
+        """
+        Build the claim from JSON.
+
+        Args:
+            payload: The claim entry, with ``outcome``, ``probability`` and
+                optional ``qubits``.
+            tolerances: Supplies the probability tolerance.
+
+        Returns:
+            OutcomeProbabilityClaim: The validated claim.
+
+        Raises:
+            ResponseValidationError: If the payload is malformed.
+        """
+        outcome = payload.get("outcome")
+        if (
+            not isinstance(outcome, str)
+            or not outcome
+            or not set(outcome) <= BINARY_DIGITS
+        ):
+            raise ResponseValidationError(
+                'An outcome_probability claim needs an "outcome" of 0s and 1s.'
+            )
+        qubit_indices = _parse_qubit_indices(payload.get("qubits"))
+        if qubit_indices is not None and len(qubit_indices) != len(outcome):
+            raise ResponseValidationError(
+                '"outcome" needs one character per qubit listed in "qubits".'
+            )
+        return cls(
+            description=_description_of(payload),
+            outcome=outcome,
+            probability=_parse_probability(payload.get("probability")),
+            qubit_indices=qubit_indices,
+            tolerance=tolerances.probability_tolerance,
+        )
+
+    def evaluate(self, statevector: Statevector) -> ClaimOutcome:
+        """
+        Compare the stated and simulated probability of the outcome.
+
+        Args:
+            statevector: The candidate's ideal output state.
+
+        Returns:
+            ClaimOutcome: Whether the difference is within tolerance.
+        """
+        qubit_count = statevector.num_qubits
+        qubit_indices = self.qubit_indices or tuple(range(qubit_count))
+        if (
+            len(qubit_indices) != len(self.outcome)
+            or max(qubit_indices) >= qubit_count
+        ):
+            return ClaimOutcome(False, (
+                f"{self.description}: the claim is about outcome "
+                f"{self.outcome} on qubits {list(qubit_indices)}, which does "
+                f"not fit a {qubit_count}-qubit circuit."
+            ))
+        simulated = _simulated_distribution(statevector, qubit_indices).get(
+            self.outcome, 0.0
+        )
+        return ClaimOutcome(
+            passed=abs(simulated - self.probability) <= self.tolerance,
+            message=(
+                f"{self.description}: the paper gives P({self.outcome}) = "
+                f"{self.probability:.3f} and simulation gives "
+                f"{simulated:.3f} (tolerance {self.tolerance:g})."
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class PostSelectedStateClaim(StateClaim):
+    """
+    The paper states the state left on the other qubits after measuring some
+    qubits and getting a given outcome (e.g. a flag qubit reads 0).
+
+    Attributes:
+        measured_qubits: The qubits that are measured.
+        outcome: Their outcome, first listed qubit leftmost.
+        amplitudes: The claimed state of the remaining qubits, in increasing
+            index order, leftmost first.
+        probability: The stated probability of the outcome, if any.
+        fidelity_threshold: Minimum state fidelity to pass.
+        probability_tolerance: Maximum absolute difference for ``probability``.
+    """
+
+    measured_qubits: tuple[int, ...]
+    outcome: str
+    amplitudes: dict[str, complex]
+    probability: float | None
+    fidelity_threshold: float
+    probability_tolerance: float
+
+    @classmethod
+    def from_payload(
+        cls, payload: Mapping[str, Any], tolerances: ClaimTolerances
+    ) -> "PostSelectedStateClaim":
+        """
+        Build the claim from JSON.
+
+        Args:
+            payload: The claim entry, with ``measured_qubits``, ``outcome``,
+                ``amplitudes`` and optional ``probability``.
+            tolerances: Supplies the fidelity and probability tolerances.
+
+        Returns:
+            PostSelectedStateClaim: The validated claim.
+
+        Raises:
+            ResponseValidationError: If the payload is malformed.
+        """
+        measured_qubits = _parse_qubit_indices(payload.get("measured_qubits"))
+        outcome = payload.get("outcome")
+        if measured_qubits is None or not isinstance(outcome, str) or (
+            len(outcome) != len(measured_qubits)
+            or not set(outcome) <= BINARY_DIGITS
+        ):
+            raise ResponseValidationError(
+                'A post_selected_state claim needs "measured_qubits" and an '
+                '"outcome" with one 0 or 1 per measured qubit.'
+            )
+        amplitudes = _parse_bitstring_mapping(
+            payload.get("amplitudes"), _parse_amplitude, "amplitudes"
+        )
+        _common_bitstring_length(amplitudes)
+        raw_probability = payload.get("probability")
+        return cls(
+            description=_description_of(payload),
+            measured_qubits=measured_qubits,
+            outcome=outcome,
+            amplitudes=amplitudes,
+            probability=(
+                None if raw_probability is None
+                else _parse_probability(raw_probability)
+            ),
+            fidelity_threshold=tolerances.state_fidelity_threshold,
+            probability_tolerance=tolerances.probability_tolerance,
+        )
+
+    def evaluate(self, statevector: Statevector) -> ClaimOutcome:
+        """
+        Project onto the outcome and compare the remaining state.
+
+        Args:
+            statevector: The candidate's ideal output state.
+
+        Returns:
+            ClaimOutcome: Whether the post-measurement state (and the
+                outcome's probability, if stated) match.
+        """
+        qubit_count = statevector.num_qubits
+        remaining = [
+            qubit for qubit in range(qubit_count)
+            if qubit not in self.measured_qubits
+        ]
+        state_length = _common_bitstring_length(self.amplitudes)
+        if (
+            max(self.measured_qubits) >= qubit_count
+            or state_length != len(remaining)
+        ):
+            return ClaimOutcome(False, (
+                f"{self.description}: the claim measures qubits "
+                f"{list(self.measured_qubits)} and describes {state_length} "
+                f"remaining qubits, which does not fit a {qubit_count}-qubit "
+                f"circuit."
+            ))
+        # Make axis q of this array qubit q (Qiskit stores q[0] last).
+        amplitudes = statevector.data.reshape([2] * qubit_count)
+        amplitudes = numpy.transpose(
+            amplitudes, list(range(qubit_count))[::-1]
+        )
+        index = [slice(None)] * qubit_count
+        for qubit, bit in zip(self.measured_qubits, self.outcome, strict=True):
+            index[qubit] = int(bit)
+        projected = amplitudes[tuple(index)].reshape(-1)
+        probability = float(numpy.vdot(projected, projected).real)
+        if probability < NEGLIGIBLE_PROBABILITY:
+            return ClaimOutcome(False, (
+                f"{self.description}: outcome {self.outcome} on qubits "
+                f"{list(self.measured_qubits)} never occurs in simulation."
+            ))
+        claimed = numpy.zeros(2 ** len(remaining), dtype=complex)
+        for bitstring, amplitude in self.amplitudes.items():
+            claimed[int(bitstring, 2)] = amplitude
+        fidelity = float(
+            abs(numpy.vdot(claimed, projected)) ** 2
+            / (numpy.vdot(claimed, claimed).real * probability)
+        )
+        probability_ok = (
+            self.probability is None
+            or abs(probability - self.probability)
+            <= self.probability_tolerance
+        )
+        stated = (
+            "" if self.probability is None
+            else f" The paper gives probability {self.probability:.3f}."
+        )
+        return ClaimOutcome(
+            passed=fidelity >= self.fidelity_threshold and probability_ok,
+            message=(
+                f"{self.description}: after measuring {self.outcome} on "
+                f"qubits {list(self.measured_qubits)} (probability "
+                f"{probability:.3f} "
+                f"in simulation), the remaining state has fidelity "
+                f"{fidelity:.4f} with the stated state (threshold "
+                f"{self.fidelity_threshold:g}).{stated}"
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class ImplementsGateClaim(CircuitClaim):
+    """
+    The paper states that the circuit implements a named gate, such as a
+    Toffoli or the QFT.
+
+    Attributes:
+        gate_name: The gate's name as given.
+        gate_qubits: The wires the gate acts on, controls first; None means
+            every qubit in order.
+        ancilla_zero_qubits: Qubits that start in |0> (claim holds only then).
+        fidelity_threshold: Minimum fidelity to pass.
+    """
+
+    gate_name: str
+    gate_qubits: tuple[int, ...] | None
+    ancilla_zero_qubits: tuple[int, ...]
+    fidelity_threshold: float
+
+    @classmethod
+    def from_payload(
+        cls, payload: Mapping[str, Any], tolerances: ClaimTolerances
+    ) -> "ImplementsGateClaim":
+        """
+        Build the claim from JSON.
+
+        Args:
+            payload: The claim entry, with ``gate`` and optional ``qubits``
+                and ``ancilla_zero``.
+            tolerances: Supplies the unitary fidelity threshold.
+
+        Returns:
+            ImplementsGateClaim: The validated claim.
+
+        Raises:
+            ResponseValidationError: If the payload is malformed or the gate
+                name is unknown.
+        """
+        gate_name = payload.get("gate")
+        if not isinstance(gate_name, str) or not gate_name.strip():
+            raise ResponseValidationError(
+                'An implements_gate claim needs a "gate" name.'
+            )
+        gate_qubits = _parse_qubit_indices(payload.get("qubits"))
+        if gate_qubits is not None:
+            named_gate_matrix(gate_name, len(gate_qubits))  # Validate early.
+        return cls(
+            description=_description_of(payload),
+            gate_name=gate_name,
+            gate_qubits=gate_qubits,
+            ancilla_zero_qubits=_parse_ancilla_qubits(
+                payload.get("ancilla_zero")),
+            fidelity_threshold=tolerances.unitary_fidelity_threshold,
+        )
+
+    def evaluate_circuit(self, circuit: QuantumCircuit) -> ClaimOutcome:
+        """
+        Compare the candidate's unitary with the named gate.
+
+        Args:
+            circuit: The candidate circuit.
+
+        Returns:
+            ClaimOutcome: Whether the fidelity meets the threshold.
+        """
+        qubit_count = circuit.num_qubits
+        gate_qubits = self.gate_qubits or tuple(range(qubit_count))
+        if max(gate_qubits) >= qubit_count:
+            return ClaimOutcome(False, (
+                f"{self.description}: the {self.gate_name} acts on qubits "
+                f"{list(gate_qubits)} but the circuit has {qubit_count}."
+            ))
+        if len(gate_qubits) > MAX_EXACT_UNITARY_QUBITS:
+            return ClaimOutcome(False, (
+                f"{self.description}: a {len(gate_qubits)}-qubit "
+                f"{self.gate_name} is too large to build as a matrix "
+                f"(limit {MAX_EXACT_UNITARY_QUBITS} qubits)."
+            ))
+        try:
+            gate_operator = as_qiskit_operator(
+                named_gate_matrix(self.gate_name, len(gate_qubits))
+            )
+        except ResponseValidationError as error:
+            return ClaimOutcome(False, f"{self.description}: {error}")
+        target = QuantumCircuit(qubit_count)
+        target.unitary(gate_operator, list(gate_qubits))
+        fidelity = subspace_unitary_fidelity(
+            circuit, target, self.ancilla_zero_qubits
+        )
+        condition = (
+            f" for inputs with qubits {list(self.ancilla_zero_qubits)} in |0>"
+            if self.ancilla_zero_qubits else ""
+        )
+        return ClaimOutcome(
+            passed=fidelity >= self.fidelity_threshold,
+            message=(
+                f"{self.description}: the circuit's unitary has fidelity "
+                f"{fidelity:.4f} with {self.gate_name} on qubits "
+                f"{list(gate_qubits)}{condition} (threshold "
+                f"{self.fidelity_threshold:g})."
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class EquivalentCircuitClaim(CircuitClaim):
+    """
+    The figure is an identity: the drawn circuit equals another circuit,
+    usually the left-hand side of "=".
+
+    Attributes:
+        qasm: The claimed-equal circuit: OpenQASM 3 gate statements on
+            q[0], q[1], ... or a full program.
+        ancilla_zero_qubits: Qubits that start in |0> (claim holds only then).
+        fidelity_threshold: Minimum fidelity to pass.
+    """
+
+    qasm: str
+    ancilla_zero_qubits: tuple[int, ...]
+    fidelity_threshold: float
+
+    @classmethod
+    def from_payload(
+        cls, payload: Mapping[str, Any], tolerances: ClaimTolerances
+    ) -> "EquivalentCircuitClaim":
+        """
+        Build the claim from JSON; the program is parsed now, so a broken one
+        is sent back to the model.
+
+        Args:
+            payload: The claim entry, with ``qasm`` and optional
+                ``ancilla_zero``.
+            tolerances: Supplies the unitary fidelity threshold.
+
+        Returns:
+            EquivalentCircuitClaim: The validated claim.
+
+        Raises:
+            ResponseValidationError: If the program is missing or invalid.
+        """
+        qasm = payload.get("qasm")
+        if not isinstance(qasm, str) or not qasm.strip():
+            raise ResponseValidationError(
+                'An equivalent_circuit claim needs a "qasm" program.'
+            )
+        try:
+            load_model_qasm(_as_program(qasm, _highest_qubit(qasm) + 1))
+        except QasmParseError as error:
+            raise ResponseValidationError(
+                'The "qasm" of an equivalent_circuit claim is invalid: '
+                f"{error}"
+            ) from error
+        return cls(
+            description=_description_of(payload),
+            qasm=qasm,
+            ancilla_zero_qubits=_parse_ancilla_qubits(
+                payload.get("ancilla_zero")),
+            fidelity_threshold=tolerances.unitary_fidelity_threshold,
+        )
+
+    def evaluate_circuit(self, circuit: QuantumCircuit) -> ClaimOutcome:
+        """
+        Compare the candidate's unitary with the claimed-equal circuit.
+
+        Args:
+            circuit: The candidate circuit.
+
+        Returns:
+            ClaimOutcome: Whether the fidelity meets the threshold.
+        """
+        claimed_circuit, _ = load_model_qasm(
+            _as_program(self.qasm, circuit.num_qubits)
+        )
+        if claimed_circuit.num_qubits != circuit.num_qubits:
+            return ClaimOutcome(False, (
+                f"{self.description}: the claimed-equal circuit has "
+                f"{claimed_circuit.num_qubits} qubits but the circuit has "
+                f"{circuit.num_qubits}."
+            ))
+        fidelity = subspace_unitary_fidelity(
+            circuit,
+            claimed_circuit,
+            self.ancilla_zero_qubits
+        )
+        condition = (
+            f" for inputs with qubits {list(self.ancilla_zero_qubits)} in |0>"
+            if self.ancilla_zero_qubits else ""
+        )
+        return ClaimOutcome(
+            passed=fidelity >= self.fidelity_threshold,
+            message=(
+                f"{self.description}: the circuit has fidelity {fidelity:.4f} "
+                f"with the claimed-equal circuit{condition} (threshold "
+                f"{self.fidelity_threshold:g})."
+            ),
+        )
+
+
 CLAIM_TYPES: dict[str, type[PaperClaim]] = {
     "qubit_count": QubitCountClaim,
     "probability_distribution": ProbabilityDistributionClaim,
     "output_state": OutputStateClaim,
+    "outcome_probability": OutcomeProbabilityClaim,
+    "post_selected_state": PostSelectedStateClaim,
+    "implements_gate": ImplementsGateClaim,
+    "equivalent_circuit": EquivalentCircuitClaim,
 }
 
 
@@ -450,7 +1133,27 @@ def parse_claims(
     raw_claims = extract_json_object(response_text).get("claims")
     if not isinstance(raw_claims, list):
         raise ResponseValidationError('The JSON must contain a "claims" list.')
+    return claims_from_payloads(raw_claims, tolerances)
 
+
+def claims_from_payloads(
+    raw_claims: Sequence[object],
+    tolerances: ClaimTolerances,
+) -> tuple[PaperClaim, ...]:
+    """
+    Validate claim entries, from a model reply or from benchmark metadata.
+
+    Args:
+        raw_claims: The claim entries (JSON objects).
+        tolerances: Matching tolerances to attach to every claim.
+
+    Returns:
+        tuple[PaperClaim, ...]: The supported claims; unknown kinds are skipped
+
+    Raises:
+        ResponseValidationError: If a supported claim is malformed, or an
+            input state is given for a claim that cannot use one.
+    """
     claims: list[PaperClaim] = []
 
     for raw_claim in raw_claims:
@@ -464,7 +1167,18 @@ def parse_claims(
             )
             continue
 
-        claims.append(claim_type.from_payload(raw_claim, tolerances))
+        claim = claim_type.from_payload(raw_claim, tolerances)
+        initial_state = InitialState.from_payload(raw_claim)
+        if initial_state is not None:
+            if not isinstance(claim, StateClaim) or isinstance(
+                claim, QubitCountClaim
+            ):
+                raise ResponseValidationError(
+                    f'A {raw_claim.get("kind")} claim cannot take an input '
+                    "state; it is about the whole circuit."
+                )
+            claim = replace(claim, initial_state=initial_state)
+        claims.append(claim)
 
     return tuple(claims)
 
@@ -517,6 +1231,8 @@ class PaperClaimExtractor:
         message = ChatMessage(
             role=MessageRole.USER,
             text=(f"{CLAIMS_INSTRUCTION}\n\n{text_context}"),
+            # Figures often carry output labels such as |W3> or 1/sqrt2(...).
+            images=(circuit_input.figure,),
         )
         return generate_validated(
             self._model,
@@ -539,6 +1255,7 @@ class PaperClaimsCheck(VerificationCheck):
         claim_extractor: PaperClaimExtractor,
         circuit_input: CircuitInput,
         use_text_context: bool,
+        fixed_claims: tuple[PaperClaim, ...] | None = None,
     ) -> None:
         """
         Create the check.
@@ -547,10 +1264,14 @@ class PaperClaimsCheck(VerificationCheck):
             claim_extractor: Extracts claims from the figure and its text.
             circuit_input: The figure and its accompanying text.
             use_text_context: False disables the check (image-only ablation).
+            fixed_claims: Claims to test instead of extracting them, e.g. the
+                hand-checked claims in benchmark metadata (gold-claims
+                ablation); None extracts them with the model.
         """
         self._claim_extractor = claim_extractor
         self._circuit_input = circuit_input
         self._use_text_context = use_text_context
+        self._fixed_claims = fixed_claims
 
     @cached_property
     def claims(self) -> tuple[PaperClaim, ...]:
@@ -567,6 +1288,8 @@ class PaperClaimsCheck(VerificationCheck):
             GenerationFailedError: If extraction fails (retried on the
                 next run).
         """
+        if self._fixed_claims is not None:
+            return self._fixed_claims
         return self._claim_extractor.extract(self._circuit_input)
 
     def run(self, candidate: GeneratedCode) -> CheckResult:
@@ -600,8 +1323,11 @@ class PaperClaimsCheck(VerificationCheck):
                 summary
             )
 
-        statevector = simulate_statevector(candidate.circuit)
-        outcomes = [claim.evaluate(statevector) for claim in self.claims]
+        statevectors: dict[InitialState | None, Statevector] = {}
+        outcomes = [
+            _evaluate_claim(claim, candidate.circuit, statevectors)
+            for claim in self.claims
+        ]
         failures = tuple(
             outcome.message for outcome in outcomes if not outcome.passed
         )
@@ -621,6 +1347,95 @@ class PaperClaimsCheck(VerificationCheck):
         )
 
 
+def _evaluate_claim(
+    claim: PaperClaim,
+    circuit: QuantumCircuit,
+    statevectors: dict[InitialState | None, Statevector],
+) -> ClaimOutcome:
+    """
+    Evaluate one claim, simulating each distinct input state only once.
+
+    Args:
+        claim: The claim to test.
+        circuit: The candidate circuit.
+        statevectors: Cache of output states by input state.
+
+    Returns:
+        ClaimOutcome: The outcome; an input that does not fit the circuit
+            counts as a failed claim, not an error.
+
+    Raises:
+        CircuitAnalysisError: If the circuit cannot be simulated.
+    """
+    if isinstance(claim, CircuitClaim):
+        return claim.evaluate_circuit(circuit)
+    initial_state = claim.initial_state
+    if initial_state not in statevectors:
+        try:
+            statevectors[initial_state] = simulate_statevector(
+                circuit,
+                (
+                    initial_state.build(circuit.num_qubits)
+                    if initial_state else None
+                ),
+            )
+        except CircuitAnalysisError as error:
+            if initial_state is None:
+                raise
+            return ClaimOutcome(False, f"{claim.description}: {error}.")
+    outcome = claim.evaluate(statevectors[initial_state])
+    if initial_state is None:
+        return outcome
+    return ClaimOutcome(
+        outcome.passed, f"{outcome.message} [{initial_state.describe()}]"
+    )
+
+
+def _as_program(qasm: str, qubit_count: int) -> str:
+    """
+    Wrap bare OpenQASM 3 statements into a program on ``qubit_count`` qubits;
+    a full program (with an OPENQASM line) is returned unchanged.
+
+    Args:
+        qasm: Gate statements such as "x q[0]; cx q[0], q[1];", or a program.
+        qubit_count: Qubits to declare for bare statements.
+
+    Returns:
+        str: A complete OpenQASM 3 program.
+    """
+    if "OPENQASM" in qasm:
+        return qasm
+    return f"{QASM_HEADER}qubit[{qubit_count}] q;\n{qasm}"
+
+
+def _highest_qubit(qasm: str) -> int:
+    """
+    Find the largest qubit index used in OpenQASM text.
+
+    Args:
+        qasm: OpenQASM 3 statements or a program.
+
+    Returns:
+        int: The largest index in any q[i], or 0 if there is none.
+    """
+    return max((int(index) for index in QUBIT_INDEX.findall(qasm)), default=0)
+
+
+def _format_complex(value: complex) -> str:
+    """
+    Format an amplitude compactly for messages.
+
+    Args:
+        value: The amplitude.
+
+    Returns:
+        str: For example ``"0.707"`` or ``"(0.5-0.5j)"``.
+    """
+    if abs(value.imag) < 1e-9:
+        return f"{value.real:.3g}"
+    return f"({value.real:.3g}{value.imag:+.3g}j)"
+
+
 def _is_number(value: object) -> bool:
     """
     Report whether a JSON value is a real number (booleans excluded).
@@ -632,6 +1447,24 @@ def _is_number(value: object) -> bool:
         bool: True for ints and floats that are not booleans.
     """
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _parse_ancilla_qubits(raw_indices: object) -> tuple[int, ...]:
+    """
+    Validate the optional ``ancilla_zero`` list; missing or empty means none.
+
+    Args:
+        raw_indices: The JSON value to validate, or None.
+
+    Returns:
+        tuple[int, ...]: The ancilla qubits, possibly empty.
+
+    Raises:
+        ResponseValidationError: If the list holds invalid indices.
+    """
+    if raw_indices is None or raw_indices == []:
+        return ()
+    return _parse_qubit_indices(raw_indices)
 
 
 def _is_integer(value: object) -> bool:

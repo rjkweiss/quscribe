@@ -12,6 +12,7 @@ from quscribe.components.repair import RepairAgent
 from quscribe.components.verification.base import Verifier
 from quscribe.components.verification.behavioral import (
     ClaimTolerances,
+    PaperClaim,
     PaperClaimExtractor,
 )
 from quscribe.components.verification.verifiers import ReferenceFreeVerifier
@@ -172,14 +173,19 @@ class PipelineBuilder:
             repair_agent=RepairAgent(parser),
             max_repair_iterations=settings.max_repair_iterations,
             usage_tracker=self._usage_tracker,
+            fidelity_threshold=settings.fidelity_threshold,
         )
 
-    def build_reference_free_verifier(self) -> ReferenceFreeVerifier:
+    def build_reference_free_verifier(
+        self,
+        fixed_claims: tuple[PaperClaim, ...] | None = None,
+    ) -> ReferenceFreeVerifier:
         """
         Build the reference-free verifier on the verifier model.
 
         Args:
-            None.
+            fixed_claims: Claims to test instead of extracting them (the
+                gold-claims ablation); None extracts them with the model.
 
         Returns:
             ReferenceFreeVerifier: The verifier.
@@ -205,4 +211,5 @@ class PipelineBuilder:
             use_text_context=settings.use_text_context,
             fidelity_threshold=settings.fidelity_threshold,
             max_attempts=settings.max_attempts_per_call,
+            fixed_claims=fixed_claims
         )

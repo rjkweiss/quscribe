@@ -7,21 +7,24 @@ from dataclasses import fields
 from quscribe.app.presentation import (
     ResultView,
     build_result_view,
+    format_repair_markdown,
     format_report_markdown,
 )
 from quscribe.core.models import (
     CheckResult,
     CheckStatus,
     PipelineResult,
+    RepairStep,
     TrustLabel,
     VerificationReport,
 )
 from quscribe.core.usage import UsageSummary
 
-# Must match the order of the `outputs` list in quscribe/app/web_app.py.
+# Must match the order of the `outputs` list in quscribe/app/gradio_app.py.
 EXPECTED_OUTPUT_ORDER = (
     "label_html", "qasm", "circuit_image", "source_code",
     "report_markdown", "repair_markdown", "usage_markdown",
+    "matrix_markdown",
 )
 
 
@@ -157,3 +160,15 @@ def test_usage_panel_names_the_model_behind_each_role() -> None:
     )
     assert "- Verification: claude-opus-5-5 (anthropic)" in view.usage_markdown
     assert "- Model calls: 2" in view.usage_markdown
+
+
+def test_repair_history_says_when_repair_changed_nothing() -> None:
+    step = RepairStep(
+        iteration=1,
+        addressed_discrepancies=("[behavioral: paper claims] QFT expected",),
+        revised_qasm="OPENQASM 3.0;",
+        label_after_repair=TrustLabel.FLAGGED,
+        changed_circuit=False,
+    )
+
+    assert "no change" in format_repair_markdown([step])

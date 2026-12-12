@@ -17,6 +17,7 @@ from quscribe.core.images import ImagePayload
 from quscribe.core.models import CircuitInput
 from quscribe.core.qasm import load_qasm
 from quscribe.errors import InvalidInputError
+from quscribe.evaluation.gold_claims import gold_claim_payloads
 
 MANIFEST_FILENAME = "manifest.jsonl"
 
@@ -24,6 +25,8 @@ MANIFEST_FILENAME = "manifest.jsonl"
 # and caption drawn in.
 FIGURE_SET_IMAGE_VARIANTS = ("clean", "with_caption")
 METADATA_DIRECTORY_NAME = "metadata"
+# Metadata text fields still waiting to be filled in start with this.
+PLACEHOLDER_PREFIX = "TODO"
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,11 @@ class BenchmarkItem:
         paper_text: Relevant paper passages, if any.
         style: Drawing style label, for per-style analysis.
         source: Provenance, e.g. an arXiv identifier or ``"synthetic"``.
+        gold_claims: Hand-checked paper claims from the metadata, as claim
+            entries (used only by the gold-claims ablation).
+        requires_text: Whether the figure alone does not determine the
+            circuit (e.g. gates defined only in the paper text), so a
+            configuration without text should abstain on it.
     """
 
     item_id: str
@@ -48,6 +56,8 @@ class BenchmarkItem:
     paper_text: str = ""
     style: str = ""
     source: str = ""
+    gold_claims: tuple[dict, ...] = ()
+    requires_text: bool = False
 
     def to_circuit_input(self) -> CircuitInput:
         """
@@ -137,6 +147,7 @@ def load_manifest(manifest_path: Path) -> list[BenchmarkItem]:
         try:
             record = json.loads(line)
             record["image_path"] = manifest_path.parent / record["image_path"]
+            record["gold_claims"] = tuple(record.get("gold_claims", ()))
             items.append(BenchmarkItem(**record))
         except (json.JSONDecodeError, KeyError, TypeError) as error:
             raise InvalidInputError(
@@ -221,11 +232,38 @@ def _figure_set_item(
         raise InvalidInputError(
             f"{metadata_path}: image {image_path} does not exist."
         )
+    try:
+        gold_claims = tuple(gold_claim_payloads(metadata, reference_qasm))
+    except (KeyError, TypeError, ValueError) as error:
+        raise InvalidInputError(
+            f"{metadata_path}: cannot read the claims ({error})."
+        ) from error
+
     return BenchmarkItem(
         item_id=figure_id,
         image_path=image_path,
         reference_qasm=reference_qasm,
-        caption=metadata.get("caption", ""),
+        caption=_filled_in(metadata.get("caption", "")),
+        paper_text=_filled_in(metadata.get("context_excerpt", "")),
         style=metadata.get("drawing_style", ""),
         source=metadata.get("category", ""),
+        gold_claims=gold_claims,
+        requires_text=metadata.get("requires_text") is True,
     )
+
+
+def _filled_in(text: object) -> str:
+    """
+    Return a metadata text field, or "" if it is missing or still a TODO.
+
+    Args:
+        text: The field value.
+
+    Returns:
+        str: The text, or "" for placeholders.
+    """
+    if not isinstance(text, str) or text.strip().startswith(
+        PLACEHOLDER_PREFIX
+    ):
+        return ""
+    return text

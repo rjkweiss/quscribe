@@ -94,3 +94,31 @@ def test_exhausted_attempts_raise_generation_failed() -> None:
             ChatMessage(MessageRole.USER, "go"),
             require_good_answer, max_attempts=2
         )
+
+
+def test_an_empty_reply_is_replayed_as_text() -> None:
+    """
+    An empty reply is replayed with placeholder text, since providers reject
+    empty messages, and the retry is accepted.
+    """
+    seen_conversations = []
+
+    def empty_then_good(
+        system_prompt: str,
+        messages: Sequence[ChatMessage]
+    ) -> str:
+        seen_conversations.append(list(messages))
+        return GOOD_ANSWER if len(messages) > 1 else ""
+
+    result = generate_validated(
+        CallbackVisionModel(empty_then_good),
+        "system",
+        ChatMessage(MessageRole.USER, "go"),
+        require_good_answer,
+        max_attempts=2
+    )
+
+    assert result == GOOD_ANSWER
+    replayed_reply = seen_conversations[1][1]
+    assert replayed_reply.role is MessageRole.ASSISTANT
+    assert replayed_reply.text.strip()

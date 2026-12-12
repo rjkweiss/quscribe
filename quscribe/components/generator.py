@@ -4,8 +4,8 @@ into runnable Qiskit code.
 
 Because the input is already a structured gate list,
 translation faithfulness can be checked exactly: the generated code is
-executed and its circuit must match the transcription's unitary.
-Mismatches and runtime errors go back to the model as feedback.
+executed and its circuit must match the transcription's unitary and
+measure the same qubits into the same classical bits.
 """
 
 from functools import partial
@@ -137,7 +137,8 @@ class CodeGenerator:
                 circuit,
                 target.circuit,
                 self._fidelity_threshold,
-                IR_DESCRIPTION
+                IR_DESCRIPTION,
+                compare_measurements=True,
             )
         except CodeExecutionError as error:
             raise ResponseValidationError(

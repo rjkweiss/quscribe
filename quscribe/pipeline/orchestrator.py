@@ -11,6 +11,7 @@ from quscribe.components.generator import CodeGenerator
 from quscribe.components.parser import DiagramParser
 from quscribe.components.repair import RepairAgent
 from quscribe.components.verification.base import VerificationSuite, Verifier
+from quscribe.core.circuit_analysis import compare_circuits
 from quscribe.core.models import (
     CircuitInput,
     GeneratedCode,
@@ -21,9 +22,15 @@ from quscribe.core.models import (
     VerificationReport,
 )
 from quscribe.core.usage import UsageTracker
-from quscribe.errors import QuScribeError
+from quscribe.errors import (
+    CircuitAnalysisError,
+    QuScribeError,
+    UnderspecifiedCircuitError,
+)
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_FIDELITY_THRESHOLD = 0.99
 
 
 @dataclass(frozen=True)
@@ -59,6 +66,7 @@ class QuScribePipeline:
         repair_agent: RepairAgent,
         max_repair_iterations: int,
         usage_tracker: UsageTracker,
+        fidelity_threshold: float = DEFAULT_FIDELITY_THRESHOLD,
     ) -> None:
         """
         Create a pipeline from its components.
@@ -71,6 +79,8 @@ class QuScribePipeline:
             repair_agent: Corrects transcriptions that fail verification.
             max_repair_iterations: Repair attempts allowed per figure.
             usage_tracker: The tracker shared by this pipeline's models.
+            fidelity_threshold: Fidelity at which a repaired circuit counts as
+                unchanged from the one it replaced.
 
         Returns:
             None.
@@ -81,6 +91,7 @@ class QuScribePipeline:
         self._repair_agent = repair_agent
         self._max_repair_iterations = max_repair_iterations
         self._usage_tracker = usage_tracker
+        self._fidelity_threshold = fidelity_threshold
 
     def run(self, circuit_input: CircuitInput) -> PipelineResult:
         """
@@ -101,6 +112,7 @@ class QuScribePipeline:
         candidate: _Candidate | None = None
         repair_steps: list[RepairStep] = []
         error_message: str | None = None
+        abstained = False
         try:
             suite = self._verifier.create_suite(circuit_input)
             candidate = self._build_candidate(
@@ -115,6 +127,23 @@ class QuScribePipeline:
                     candidate.parsed,
                     candidate.report
                 )
+                if self._is_unchanged(candidate.parsed, repaired_parse):
+                    # Re-verifying the same circuit would only repeat the
+                    # same report, so stop instead of paying for it again.
+                    logger.info(
+                        "Repair %d returned an equivalent circuit; stopping.",
+                        iteration,
+                    )
+                    repair_steps.append(RepairStep(
+                        iteration=iteration,
+                        addressed_discrepancies=(
+                            candidate.report.discrepancies
+                        ),
+                        revised_qasm=repaired_parse.qasm,
+                        label_after_repair=candidate.report.label,
+                        changed_circuit=False,
+                    ))
+                    break
                 repaired = self._build_candidate(repaired_parse, suite)
                 repair_steps.append(RepairStep(
                     iteration=iteration,
@@ -126,6 +155,7 @@ class QuScribePipeline:
         except QuScribeError as error:
             logger.warning("Pipeline stopped early: %s", error)
             error_message = str(error)
+            abstained = isinstance(error, UnderspecifiedCircuitError)
 
         completed_cleanly = candidate is not None and error_message is None
 
@@ -141,7 +171,36 @@ class QuScribePipeline:
             usage=self._usage_tracker.summarize(usage_mark),
             wall_clock_seconds=time.perf_counter() - started_at,
             error_message=error_message,
+            abstained=abstained
         )
+
+    def _is_unchanged(
+        self,
+        previous: ParsedCircuit,
+        revised: ParsedCircuit,
+    ) -> bool:
+        """
+        Tell whether a repair returned an equivalent circuit.
+
+        Args:
+            previous: The transcription the repair was asked to fix.
+            revised: The repair agent's transcription.
+
+        Returns:
+            bool: True when both have the same qubits, the same unitary (up
+                to the fidelity threshold) and the same measurements.
+        """
+        if previous.circuit.num_qubits != revised.circuit.num_qubits:
+            return False
+        try:
+            return compare_circuits(
+                revised.circuit,
+                previous.circuit,
+                self._fidelity_threshold,
+                compare_measurements=True,
+            ).is_equivalent
+        except CircuitAnalysisError:
+            return False
 
     def _build_candidate(
         self,

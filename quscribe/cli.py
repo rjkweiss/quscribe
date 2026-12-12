@@ -1,6 +1,6 @@
 """
 Command-line interface:
-``quscribe convert | synthesize | import-figures | evaluate | app``.
+``quscribe convert | matrices | synthesize | import-figures | evaluate | app``.
 
 Exit status: 0 when the work succeeded (for ``convert``: the code was
 verified), 1 when ``convert`` produced flagged code, and 2 on errors.
@@ -14,7 +14,13 @@ from pathlib import Path
 import matplotlib
 
 from quscribe.core.images import ImagePayload
+from quscribe.core.matrix_trace import (
+    DEFAULT_MAX_MATRIX_QUBITS,
+    format_trace_markdown,
+    trace_circuit,
+)
 from quscribe.core.models import CircuitInput, PipelineResult, TrustLabel
+from quscribe.core.qasm import load_qasm
 from quscribe.core.rendering import DiagramStyle
 from quscribe.core.serialization import to_jsonable
 from quscribe.core.usage import ModelPricing
@@ -46,6 +52,7 @@ ABLATION_CHOICES = (
     "image_and_text",
     "reference_free_repair",
     "oracle_repair",
+    "gold_claims_repair"
 )
 DEFAULTS = PipelineSettings()
 
@@ -122,6 +129,31 @@ def build_argument_parser() -> argparse.ArgumentParser:
     )
     _add_pipeline_arguments(convert_parser)
     convert_parser.set_defaults(handler=_run_convert)
+    matrices_parser = subparsers.add_parser(
+        "matrices",
+        help="Show a circuit's gate matrices and products step by step.",
+    )
+    matrices_parser.add_argument(
+        "qasm_file",
+        type=Path,
+        help="OpenQASM 3 file, e.g. circuit.qasm from convert.",
+    )
+    matrices_parser.add_argument(
+        "--input",
+        help="Input basis state, q[0] leftmost (default all zeros).",
+    )
+    matrices_parser.add_argument(
+        "--max-matrix-qubits",
+        type=int,
+        default=DEFAULT_MAX_MATRIX_QUBITS,
+        help="Largest register for which whole-register matrices are shown.",
+    )
+    matrices_parser.add_argument(
+        "--output",
+        type=Path,
+        help="Write the Markdown here instead of printing it.",
+    )
+    matrices_parser.set_defaults(handler=_run_matrices)
 
     synthesize_parser = subparsers.add_parser(
         "synthesize",
@@ -277,6 +309,16 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         default=DEFAULTS.code_timeout_seconds,
     )
     parser.add_argument(
+        "--max-output-tokens",
+        type=int,
+        default=DEFAULTS.max_output_tokens,
+        help=(
+            "Reply token limit per model call. Raise it for hosted models "
+            "on large figures (e.g. 16000); keep it low for Ollama, where "
+            "it stops a runaway reply from filling the context window."
+        ),
+    )
+    parser.add_argument(
         "--no-text-context",
         action="store_true",
         help="Ignore the caption and paper text.",
@@ -321,6 +363,7 @@ def _settings_from_arguments(
         max_attempts_per_call=arguments.max_attempts,
         fidelity_threshold=arguments.fidelity_threshold,
         code_timeout_seconds=arguments.code_timeout,
+        max_output_tokens=arguments.max_output_tokens,
     )
 
 
@@ -415,7 +458,45 @@ def _write_convert_outputs(
         (
             output_directory / "circuit.qasm"
         ).write_text(result.parsed.qasm, encoding="utf-8")
+    if result.generated:
+        try:
+            (output_directory / "matrices.md").write_text(
+                format_trace_markdown(trace_circuit(result.generated.circuit)),
+                encoding="utf-8",
+            )
+        except ValueError as error:  # Too many qubits to trace.
+            logger.info("Matrices not written: %s", error)
     _write_json(to_jsonable(result), output_directory / "result.json")
+
+
+def _run_matrices(arguments: argparse.Namespace) -> int:
+    """
+    Print or write the step-by-step matrices of an OpenQASM 3 circuit.
+
+    Args:
+        arguments: Parsed command-line arguments.
+
+    Returns:
+        int: EXIT_SUCCESS.
+
+    Raises:
+        InvalidInputError: If the file cannot be read or traced.
+    """
+    circuit = load_qasm(_read_text_file(arguments.qasm_file))
+    try:
+        markdown = format_trace_markdown(trace_circuit(
+            circuit,
+            max_matrix_qubits=arguments.max_matrix_qubits,
+            initial_bitstring=arguments.input,
+        ))
+    except ValueError as error:
+        raise InvalidInputError(str(error)) from error
+    if arguments.output:
+        arguments.output.write_text(markdown, encoding="utf-8")
+        print(f"Matrices written to {arguments.output}")
+    else:
+        print(markdown)
+    return EXIT_SUCCESS
 
 
 def _run_synthesize(arguments: argparse.Namespace) -> int:
@@ -463,19 +544,6 @@ def _run_import_figures(arguments: argparse.Namespace) -> int:
         print(f"Wrote {len(items)} figures to {manifest_path}")
 
     return EXIT_SUCCESS
-
-# def _run_import_figures(arguments: argparse.Namespace) -> int:
-#     """Import a figure set and write one manifest for each image variant."""
-#     figure_sets = import_figure_set(arguments.source)
-#     for variant in FIGURE_SET_IMAGE_VARIANTS:
-#         output_directory = arguments.output_dir / variant
-#         output_directory.mkdir(parents=True, exist_ok=True)
-#         write_manifest(
-#             figure_sets[variant],
-#             output_directory / "manifest.jsonl",
-#         )
-#     print(f"Wrote figure manifests to {arguments.output_dir}")
-#     return EXIT_SUCCESS
 
 
 def _run_evaluate(arguments: argparse.Namespace) -> int:

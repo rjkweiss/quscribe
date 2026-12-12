@@ -161,6 +161,41 @@ def test_misreading_is_caught_and_repaired() -> None:
     assert "cx" in addressed and "paper claims" in addressed
 
 
+def test_repair_that_changes_nothing_stops_the_loop() -> None:
+    """
+    When the circuit is right but a wrong claim flags it, a repair that
+    returns the same circuit ends the loop instead of re-verifying it.
+    """
+    respond_correctly = make_responder(BELL_QASM)
+    wrong_claims = BELL_CLAIMS.replace('"00": 0.5, "11": 0.5', '"00": 1.0')
+
+    def respond(system_prompt: str, messages: Sequence[ChatMessage]) -> str:
+        """
+        Answer like ``make_responder``, but with a false claim.
+
+        Args:
+            system_prompt: Identifies the stage.
+            messages: The conversation.
+
+        Returns:
+            str: A model-style reply for that stage.
+        """
+        if system_prompt == CLAIMS_SYSTEM_PROMPT:
+            return fenced("json", wrong_claims)
+        return respond_correctly(system_prompt, messages)
+
+    result = build_pipeline(respond, max_repair_iterations=3).run(
+        bell_input()
+    )
+
+    assert result.label is TrustLabel.FLAGGED
+    assert len(result.repair_steps) == 1
+    assert result.repair_steps[0].changed_circuit is False
+    # Parse, generate, independent read, redraw, claims, then one repair;
+    # no second round of generation and verification.
+    assert result.usage.call_count == 6
+
+
 def test_misreading_without_repair_budget_is_flagged() -> None:
     """
     With repair disabled, the misreading is flagged rather than returned
@@ -246,6 +281,7 @@ def test_underspecified_figure_is_flagged_without_retrying() -> None:
     assert result.label is TrustLabel.FLAGGED
     assert "does not fully specify" in result.error_message
     assert "U_f" in result.error_message
+    assert result.abstained
     # Retrying would only pressure the model into inventing gates.
     assert result.usage.call_count == 1
 
