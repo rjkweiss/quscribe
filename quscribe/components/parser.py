@@ -29,6 +29,18 @@ INDEPENDENT_READING_INSTRUCTION = (
     "which symbols are targets."
 )
 
+# A third strategy for the fresh reading made after repair: it traces each
+# vertical line end to end, which targets the errors a repair can copy from
+# the first independent reading (an extra or missing control, swapped wires).
+CONFIRMATION_READING_INSTRUCTION = (
+    "Transcribe the quantum circuit shown in the figure. Start with the "
+    "multi-qubit gates: for each vertical line, trace it from one end to the "
+    "other and name every wire it touches, saying for each whether it is a "
+    "control (filled or open dot), a target, or a box; count the controls. "
+    "Then add the single-qubit gates wire by wire, and assemble everything "
+    "in time order."
+)
+
 
 class DiagramParser:
     """

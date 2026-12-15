@@ -45,6 +45,9 @@ def generator_options(**overrides):
         "measurement_probability": 0.5, "opaque_box_fraction": 0.2,
         "box_fraction": 0.3, "caption_fraction": 0.2, "scan_fraction": 0.3,
         "independent_fraction": 0.3, "max_image_side": 512,
+        "visible_box_fraction": 0.2, "ancilla_fraction": 0.3,
+        "idle_wire_fraction": 0.1, "wire_label_fraction": 0.5,
+        "paper_text_fraction": 0.3, "standard_box_fraction": 0.15,
     }
     options.update(overrides)
     return argparse.Namespace(**options)
@@ -95,7 +98,7 @@ def test_measurements_come_last():
 def test_examples_cover_all_kinds(tmp_path):
     rng = random.Random(11)
     kinds = {}
-    for index in range(40):
+    for index in range(60):
         row, summary = data.make_example(
             index, rng, generator_options(), {}, tmp_path
         )
@@ -104,7 +107,10 @@ def test_examples_cover_all_kinds(tmp_path):
         assert [m["role"] for m in row["messages"]] == [
             "system", "user", "assistant"
         ]
-    assert set(kinds) == {"circuit", "defined_box", "opaque_box"}
+    assert set(kinds) == {
+        "circuit", "ancilla", "visible_box",
+        "defined_box", "opaque_box", "standard_box",
+    }
 
     with pytest.raises(UnderspecifiedCircuitError):
         parse_qasm_response(kinds["opaque_box"]["messages"][2]["content"])
@@ -113,9 +119,9 @@ def test_examples_cover_all_kinds(tmp_path):
     )
 
     defined = kinds["defined_box"]["messages"]
-    assert "Figure caption:" in defined[1]["content"]
     assert "gate " in defined[2]["content"]
     parse_qasm_response(defined[2]["content"])
+    assert "gate " in kinds["visible_box"]["messages"][2]["content"]
 
 
 def test_benchmark_equivalent_circuits_are_skipped(tmp_path):
@@ -335,3 +341,199 @@ def test_server_generator_sends_the_pipeline_request_shape(tmp_path):
     assert user["content"][1]["image_url"]["url"].startswith(
         "data:image/png;base64,"
     )
+
+
+def test_wire_labels_do_not_change_the_answer():
+    rng = random.Random(9)
+    for _ in range(30):
+        circuit = RandomCircuitGenerator(
+            rng, data.TRAINING_GATE_TEMPLATES
+        ).generate(rng.randint(2, 6), rng.randint(3, 12), False)
+        data.add_measurements(circuit, rng)
+        labelled = data.with_wire_labels(circuit, rng)
+        assert labelled.num_qubits == circuit.num_qubits
+        assert data.canonical_qasm(labelled) == data.canonical_qasm(circuit)
+
+
+def test_ancilla_and_idle_wires_widen_the_circuit():
+    rng = random.Random(4)
+    circuit = RandomCircuitGenerator(
+        rng, data.TRAINING_GATE_TEMPLATES
+    ).generate(3, 6, False)
+    widened = data.add_ancilla(circuit, rng)
+    assert widened.num_qubits == 4
+    assert any(3 in [widened.find_bit(q).index for q in i.qubits]
+               for i in widened.data if i.operation.num_qubits > 1)
+    idle = data.add_idle_wire(circuit, rng)
+    used = {idle.find_bit(q).index for i in idle.data for q in i.qubits}
+    assert idle.num_qubits == 4 and len(used) <= 3
+    for candidate in (widened, idle):
+        qasm = data.canonical_qasm(candidate)
+        parsed = parse_qasm_response(f"```qasm\n{qasm}```")
+        assert parsed.circuit.num_qubits == 4
+        assert unitary_fidelity(parsed.circuit, candidate) > 0.999999
+
+
+def test_multi_controlled_x_is_written_with_ctrl_modifier():
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import C3XGate
+
+    circuit = QuantumCircuit(5)
+    circuit.append(C3XGate(), [0, 2, 3, 4])
+    qasm = data.canonical_qasm(circuit)
+    assert "ctrl(3) @ x q[0], q[2], q[3], q[4];" in qasm
+    assert "gate mcx" not in qasm
+    parsed = parse_qasm_response(f"```qasm\n{qasm}```")
+    assert parsed.qasm_fixes == ()
+    assert unitary_fidelity(parsed.circuit, circuit) > 0.999999
+
+
+def test_paper_text_reaches_the_prompt(tmp_path):
+    rng = random.Random(1)
+    options = generator_options(paper_text_fraction=1.0, opaque_box_fraction=0)
+    row, summary = data.make_example(0, rng, options, {}, tmp_path)
+    assert summary["paper_text"]
+    assert "Relevant passages from the paper:" in row["messages"][1]["content"]
+
+
+def test_angles_that_are_not_pi_fractions_are_written_as_decimals():
+    import math
+
+    assert data.angle_text(2 * math.acos(math.sqrt(1 / 3))) == "1.910633"
+    assert data.angle_text(math.pi / 4) == "pi/4"
+
+
+def test_standard_blocks_declare_their_textbook_contents():
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator
+
+    rng = random.Random(0)
+    seen = {}
+    for _ in range(200):
+        block = data.standard_block(rng, 4)
+        seen.setdefault((block.name, block.num_qubits), block)
+    assert {name for name, _ in seen} == {
+        "QFT", "QFT_dagger", "Toffoli", "Fredkin", "CCZ", "Diffusion",
+        "H_all", "X_all", "exp_X", "exp_Y", "exp_Z",
+    }
+    qft = seen[("QFT", 3)]
+    assert qft.label == "QFT"
+    assert Operator(qft).equiv(Operator(data.textbook_qft(3)))
+    circuit = QuantumCircuit(4)
+    circuit.append(seen[("QFT_dagger", 3)], [1, 2, 3])
+    qasm = data.canonical_qasm(circuit)
+    assert qasm.splitlines()[2].startswith("gate QFT_dagger a, b, c {")
+    parsed = parse_qasm_response(f"```qasm\n{qasm}```")
+    assert unitary_fidelity(parsed.circuit, circuit) > 0.999999
+
+
+def test_box_definitions_come_in_several_wordings():
+    import math
+
+    rng = random.Random(5)
+    texts = {}
+    for _ in range(80):
+        box, label, text = data.defined_box(rng, 3)
+        texts.setdefault(text.split(" ")[1], (box, label, text))
+        if "arccos" in text:
+            family = (box, label, text)
+    assert any("rotation about" in t for _, _, t in texts.values())
+    assert any("[[" in t for _, _, t in texts.values())
+    box, label, text = family
+    assert "(" in label and box.name == label.split("(")[0]
+    fraction = label[label.index("(") + 1:-1]
+    numerator, denominator = (int(x) for x in fraction.split("/"))
+    angle = box.definition.data[0].operation.params[0]
+    assert math.isclose(
+        float(angle), 2 * math.acos(math.sqrt(numerator / denominator))
+    )
+
+
+def test_tensor_powers_and_pauli_exponentials():
+    import math
+
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import RZGate
+    from qiskit.quantum_info import Operator
+
+    rng = random.Random(3)
+    name, label, contents = data.tensor_power(rng, 3)
+    assert label in (
+        rf"${name[0]}^{{\otimes 3}}$", rf"${name[0]}^{{\otimes n}}$"
+    )
+    expected = QuantumCircuit(3)
+    getattr(expected, name[0].lower())([0, 1, 2])
+    assert Operator(contents).equiv(Operator(expected))
+    labels = set()
+    for _ in range(60):
+        name, label, contents = data.pauli_exponential(rng)
+        labels.add(label)
+        if name == "exp_Z":
+            theta = contents.data[0].operation.params[0]
+            # e^{-iθZ} is rz(2θ): check against the matrix exponential
+            sign = -1 if label.startswith("$e^{-i") else 1
+            phi = float(theta) * -sign / 2
+            exact = [[math.e ** complex(0, sign * phi), 0],
+                     [0, math.e ** complex(0, -sign * phi)]]
+            assert Operator(RZGate(float(theta))).equiv(Operator(exact))
+    assert any(label.startswith("$e^{-i") for label in labels)
+    assert any(label.startswith("$e^{i") for label in labels)
+
+
+def test_inverse_boxes_undo_their_box():
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator
+
+    rng = random.Random(2)
+    made = 0
+    for _ in range(60):
+        box, label, _ = data.defined_box(rng, 3)
+        if "(" in label:
+            continue
+        inverse = data.inverse_box(box, label, rng)
+        if inverse is None:
+            assert any(i.operation.name == "sx" for i in box.definition.data)
+            continue
+        made += 1
+        assert inverse.label in (
+            rf"${label}^{{\dagger}}$", rf"${label}^{{-1}}$"
+        )
+        assert inverse.name in (f"{box.name}_dagger", f"{box.name}_inv")
+        circuit = QuantumCircuit(box.num_qubits)
+        circuit.append(box, range(box.num_qubits))
+        circuit.append(inverse, range(box.num_qubits))
+        assert Operator(circuit).equiv(
+            Operator(QuantumCircuit(box.num_qubits))
+        )
+        qasm = data.canonical_qasm(circuit)
+        parsed = parse_qasm_response(f"```qasm\n{qasm}```")
+        assert unitary_fidelity(parsed.circuit, circuit) > 0.999999
+    assert made > 5
+
+
+def test_inverse_box_goes_after_its_box():
+    from qiskit import QuantumCircuit
+
+    rng = random.Random(4)
+    for _ in range(20):
+        circuit = QuantumCircuit(3)
+        circuit.h(0)
+        circuit.cx(0, 1)
+        box = QuantumCircuit(1, name="V").to_gate(label="V")
+        circuit = data.place_gate(circuit, box, rng)
+        inverse = QuantumCircuit(1, name="V_dagger").to_gate(label="V")
+        circuit = data.place_gate(circuit, inverse, rng, after=box)
+        names = [i.operation.name for i in circuit.data]
+        assert names.index("V") < names.index("V_dagger")
+
+
+@pytest.mark.parametrize("label, plain", [
+    (r"$e^{-i\pi/8\,Y}$", "exp(-iπ/8 Y)"),
+    (r"$e^{i\pi/4\,Z}$", "exp(iπ/4 Z)"),
+    (r"$H^{\otimes n}$", "H^⊗n"),
+    (r"$X^{\otimes 3}$", "X^⊗3"),
+    (r"$U_f^{\dagger}$", "U_f†"),
+    (r"$V^{-1}$", "V^-1"),
+])
+def test_plain_labels_for_the_text_style(label, plain):
+    assert data.plain_label(label) == plain

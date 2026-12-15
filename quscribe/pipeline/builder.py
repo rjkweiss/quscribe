@@ -4,6 +4,7 @@ Assembles pipelines from settings: the single place where components are wired.
 
 from quscribe.components.generator import CodeGenerator
 from quscribe.components.parser import (
+    CONFIRMATION_READING_INSTRUCTION,
     INDEPENDENT_READING_INSTRUCTION,
     PRIMARY_READING_INSTRUCTION,
     DiagramParser,
@@ -39,7 +40,8 @@ class PipelineBuilder:
         primary_model: VisionLanguageModel,
         verifier_model: VisionLanguageModel,
         usage_tracker: UsageTracker,
-        generator_model: VisionLanguageModel | None = None
+        generator_model: VisionLanguageModel | None = None,
+        repair_model: VisionLanguageModel | None = None,
     ) -> None:
         """
         Create a builder from ready-made models.
@@ -52,6 +54,7 @@ class PipelineBuilder:
             usage_tracker: The tracker both models record into.
             generator_model: Model for code generation; None uses the
                 primary model.
+            repair_model: Model for repair; None uses the primary model.
 
         Returns:
             None.
@@ -62,6 +65,9 @@ class PipelineBuilder:
         self._usage_tracker = usage_tracker
         self._generator_model = (
             generator_model if generator_model is not None else primary_model
+        )
+        self._repair_model = (
+            repair_model if repair_model is not None else primary_model
         )
 
     @classmethod
@@ -97,12 +103,19 @@ class PipelineBuilder:
             usage_tracker,
             settings,
         )
+        repair_model = cls._model_or_fallback(
+            settings.repair_model,
+            primary_model,
+            usage_tracker,
+            settings,
+        )
         return cls(
             settings,
             primary_model,
             verifier_model,
             usage_tracker,
             generator_model=generator_model,
+            repair_model=repair_model,
         )
 
     @staticmethod
@@ -170,10 +183,31 @@ class PipelineBuilder:
                 verifier if verifier is not None else
                 self.build_reference_free_verifier()
             ),
-            repair_agent=RepairAgent(parser),
+            repair_agent=RepairAgent(self._repair_parser(parser)),
             max_repair_iterations=settings.max_repair_iterations,
             usage_tracker=self._usage_tracker,
             fidelity_threshold=settings.fidelity_threshold,
+        )
+
+    def _repair_parser(self, parser: DiagramParser) -> DiagramParser:
+        """
+        Return the parser whose framing the repair agent reuses: the reading
+        parser itself, or the same parser on the repair model.
+
+        Args:
+            parser: The pipeline's reading parser.
+
+        Returns:
+            DiagramParser: The parser for repair.
+        """
+        if self._repair_model is self._primary_model:
+            return parser
+        settings = self._settings
+        return DiagramParser(
+            self._repair_model,
+            PRIMARY_READING_INSTRUCTION,
+            settings.use_text_context,
+            settings.max_attempts_per_call,
         )
 
     def build_reference_free_verifier(
@@ -198,6 +232,13 @@ class PipelineBuilder:
             settings.max_attempts_per_call,
         )
 
+        confirmation_parser = DiagramParser(
+            self._verifier_model,
+            CONFIRMATION_READING_INSTRUCTION,
+            settings.use_text_context,
+            settings.max_attempts_per_call,
+        )
+
         claim_extractor = PaperClaimExtractor(
             self._verifier_model,
             ClaimTolerances(),
@@ -211,5 +252,6 @@ class PipelineBuilder:
             use_text_context=settings.use_text_context,
             fidelity_threshold=settings.fidelity_threshold,
             max_attempts=settings.max_attempts_per_call,
-            fixed_claims=fixed_claims
+            fixed_claims=fixed_claims,
+            confirmation_parser=confirmation_parser,
         )

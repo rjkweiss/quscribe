@@ -8,7 +8,10 @@ from collections.abc import Callable, Sequence
 from fakes import CallbackVisionModel, blank_figure, fenced
 
 from quscribe.components.generator import GENERATOR_SYSTEM_PROMPT
-from quscribe.components.parser import INDEPENDENT_READING_INSTRUCTION
+from quscribe.components.parser import (
+    CONFIRMATION_READING_INSTRUCTION,
+    INDEPENDENT_READING_INSTRUCTION,
+)
 from quscribe.components.repair import REPAIR_INSTRUCTION_TEMPLATE
 from quscribe.components.verification.behavioral import CLAIMS_SYSTEM_PROMPT
 from quscribe.components.verification.structural import REDRAW_SYSTEM_PROMPT
@@ -84,6 +87,7 @@ def make_responder(first_reading_qasm: str) -> Responder:
 
         if (
             INDEPENDENT_READING_INSTRUCTION in task_text or
+            CONFIRMATION_READING_INSTRUCTION in task_text or
             REPAIR_MARKER in task_text
         ):
             return fenced("qasm", BELL_QASM)
@@ -159,6 +163,13 @@ def test_misreading_is_caught_and_repaired() -> None:
     assert len(result.repair_steps) == 1
     addressed = " ".join(result.repair_steps[0].addressed_discrepancies)
     assert "cx" in addressed and "paper claims" in addressed
+    statuses = {
+        check.check_name: check.status
+        for check in result.report.check_results
+    }
+    assert statuses["structural: fresh reading after repair"] is (
+        CheckStatus.PASSED
+    )
 
 
 def test_repair_that_changes_nothing_stops_the_loop() -> None:
@@ -342,3 +353,76 @@ def test_code_generation_can_use_its_own_model() -> None:
     assert result.label is TrustLabel.VERIFIED
     assert prompts_by_model["generator"] == [GENERATOR_SYSTEM_PROMPT]
     assert GENERATOR_SYSTEM_PROMPT not in prompts_by_model["primary"]
+
+
+def test_repair_that_copies_a_wrong_reading_is_caught_by_the_fresh_reading(
+) -> None:
+    """
+    The first reading is right but the independent reading is wrong. Repair
+    copies the independent reading's mistake, after which every original
+    check passes; the fresh reading made after repair disagrees, so the
+    result is flagged instead of verified.
+    """
+
+    def respond(system_prompt: str, messages: Sequence[ChatMessage]) -> str:
+        """
+        Read correctly first, then misread in the independent reading and
+        the repair; the fresh confirmation reading is correct.
+
+        Args:
+            system_prompt: Identifies the stage.
+            messages: The conversation; the first message holds the task.
+
+        Returns:
+            str: A model-style reply for that stage.
+        """
+        task_text = messages[0].text
+        if system_prompt == GENERATOR_SYSTEM_PROMPT:
+            return fenced(
+                "python",
+                BELL_CODE if "cx" in task_text else MISREAD_CODE
+            )
+        if system_prompt == CLAIMS_SYSTEM_PROMPT:
+            return fenced("json", '{"claims": []}')
+        if system_prompt == REDRAW_SYSTEM_PROMPT:
+            return fenced("json", CONSISTENT_VERDICT)
+        if CONFIRMATION_READING_INSTRUCTION in task_text:
+            return fenced("qasm", BELL_QASM)
+        if (
+            INDEPENDENT_READING_INSTRUCTION in task_text or
+            REPAIR_MARKER in task_text
+        ):
+            return fenced("qasm", MISREAD_QASM)
+        return fenced("qasm", BELL_QASM)
+
+    result = build_pipeline(respond, max_repair_iterations=2).run(
+        bell_input()
+    )
+
+    assert len(result.repair_steps) == 1
+    assert result.repair_steps[0].label_after_repair is TrustLabel.VERIFIED
+    assert result.label is TrustLabel.FLAGGED
+    failed = {
+        check.check_name for check in result.report.check_results
+        if check.status is CheckStatus.FAILED
+    }
+    assert failed == {"structural: fresh reading after repair"}
+
+
+def test_oracle_repair_has_no_confirmation_reading() -> None:
+    """
+    The oracle's labels come from the reference itself, so its suite has no
+    confirmation checks and ``confirm`` returns the report unchanged.
+    """
+    from qiskit import QuantumCircuit
+
+    from quscribe.components.verification.verifiers import OracleVerifier
+    from quscribe.core.models import GeneratedCode
+
+    reference = QuantumCircuit(2)
+    reference.h(0)
+    reference.cx(0, 1)
+    suite = OracleVerifier(reference, 0.99).create_suite(bell_input())
+    candidate = GeneratedCode(source_code=BELL_CODE, circuit=reference)
+    report = suite.verify(candidate)
+    assert suite.confirm(candidate, report) is report

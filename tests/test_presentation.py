@@ -172,3 +172,65 @@ def test_repair_history_says_when_repair_changed_nothing() -> None:
     )
 
     assert "no change" in format_repair_markdown([step])
+
+
+def test_report_lists_what_each_check_tested() -> None:
+    """
+    Evidence lines (e.g. each paper claim and its simulated value) appear
+    under the table, so a passing check shows what it confirmed.
+
+    Args:
+        None.
+
+    Returns:
+        None.
+    """
+    report = VerificationReport.from_check_results([
+        CheckResult(
+            "behavioral: paper claims",
+            CheckStatus.PASSED,
+            "All 1 paper claims hold in simulation.",
+            evidence=("✓ holds: controlled-V: fidelity 1.0000 with csx",),
+        )
+    ])
+    markdown = format_report_markdown(report)
+    assert "**What behavioral: paper claims tested**" in markdown
+    assert "- ✓ holds: controlled-V: fidelity 1.0000 with csx" in markdown
+    assert "Discrepancies" not in markdown
+
+
+def test_cost_tab_shows_the_cost_per_model() -> None:
+    """
+    With prices, the cost tab shows the total and each model's share; a
+    self-hosted model costs $0; without prices it says how to set them.
+
+    Args:
+        None.
+
+    Returns:
+        None.
+    """
+    from quscribe.app.presentation import format_usage_markdown
+    from quscribe.core.usage import (
+        ModelPricing,
+        PriceList,
+        UsageRecord,
+        UsageSummary,
+    )
+
+    usage = UsageSummary.from_records([
+        UsageRecord("qwen-lora_r2", 4_000, 400, 1.0, billed=False),
+        UsageRecord("claude-sonnet-5-5", 10_000, 2_000, 2.0),
+    ])
+    prices = PriceList(default=ModelPricing(2.0, 10.0))
+    markdown = format_usage_markdown(usage, 3.5, None, prices)
+    assert "**Cost: $0.0400**" in markdown
+    assert "qwen-lora_r2: 1 calls, 4,000 in / 400 out: $0 (self-hosted)" in (
+        markdown
+    )
+    assert "claude-sonnet-5-5: 1 calls, 10,000 in / 2,000 out: $0.0400" in (
+        markdown
+    )
+    assert "Start the app with `--input-price`" in format_usage_markdown(
+        usage, 3.5
+    )

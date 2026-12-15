@@ -2,7 +2,8 @@
 Gradio web demo: upload a figure, get Qiskit code, a verification report and
 a trust label.
 """
-
+import os
+from collections.abc import Mapping
 from dataclasses import replace
 
 import gradio
@@ -11,33 +12,74 @@ import matplotlib
 from quscribe.app.presentation import build_result_view
 from quscribe.core.images import ImagePayload
 from quscribe.core.models import CircuitInput
+from quscribe.core.usage import PriceList
 from quscribe.errors import ConfigurationError, InvalidInputError
 from quscribe.llm.factory import ModelProvider, ModelSpec
 from quscribe.pipeline.builder import PipelineBuilder
 from quscribe.pipeline.settings import PipelineSettings
 
 PROVIDER_CHOICES = [provider.value for provider in ModelProvider]
-# Shortcuts for the models in the evaluation; any other model can still be
-# typed in.
-MODEL_PRESETS = {
-    "Claude Opus 5.5": ModelSpec(ModelProvider.ANTHROPIC, "claude-opus-5-5"),
-    "Claude Sonnet 5.5": ModelSpec(
-        ModelProvider.ANTHROPIC,
-        "claude-sonnet-5-5"
-    ),
-    "GPT-6.2 Astra": ModelSpec(
-        ModelProvider.OPENAI,
-        "gpt-6.2-astra"
-    ),
-    "GPT-6.2 Sol": ModelSpec(
-        ModelProvider.OPENAI,
-        "gpt-6.2-sol"
-    ),
-    "Qwen3.5 9B (local, Ollama)": ModelSpec(
-        ModelProvider.OLLAMA,
-        "qwen3.5:9b"
-    ),
-}
+# vLLM servers for the fine-tuning comparison, as started by
+# tools/finetune/gpu/serve_vllm.sh (qwen-base on 8000, qwen-lora on 8001).
+# Override with these environment variables when they run elsewhere, e.g.
+# behind an SSH tunnel to the GPU pod.
+QWEN_BASE_URL_VARIABLE = "QUSCRIBE_QWEN_BASE_URL"
+QWEN_LORA_URL_VARIABLE = "QUSCRIBE_QWEN_LORA_URL"
+DEFAULT_QWEN_BASE_URL = "http://localhost:8000/v1"
+DEFAULT_QWEN_LORA_URL = "http://localhost:8001/v1"
+
+
+def build_model_presets(
+    environment: Mapping[str, str] | None = None
+) -> dict[str, ModelSpec]:
+    """
+    Build the quick-choice models shown in the app.
+
+    Hosted models are the current Anthropic and OpenAI models (GPT-6.1 Terra
+    and newer). The two vLLM presets serve the base and LoRA fine-tuned
+    Qwen3.5-9B through the self-hosted provider, so their tokens are counted
+    but not priced. Any other model can still be typed in.
+
+    Args:
+        environment: Variables to read server URLs from; None reads the
+            process environment.
+
+    Returns:
+        dict[str, ModelSpec]: Preset label to model specification, in menu
+        order.
+    """
+    environment = os.environ if environment is None else environment
+    base_url = environment.get(QWEN_BASE_URL_VARIABLE) or DEFAULT_QWEN_BASE_URL
+    lora_url = environment.get(QWEN_LORA_URL_VARIABLE) or DEFAULT_QWEN_LORA_URL
+    return {
+        "Claude Opus 5.5": ModelSpec(
+            ModelProvider.ANTHROPIC, "claude-opus-5-5"),
+        "Claude Sonnet 5.5": ModelSpec(
+            ModelProvider.ANTHROPIC,
+            "claude-sonnet-5-5"
+        ),
+        "GPT-6.3 Astra": ModelSpec(ModelProvider.OPENAI, "gpt-6.3-astra"),
+        "GPT-6.2 Astra": ModelSpec(ModelProvider.OPENAI, "gpt-6.2-astra"),
+        "GPT-6.2 Sol": ModelSpec(ModelProvider.OPENAI, "gpt-6.2-sol"),
+        "GPT-6.1 Terra": ModelSpec(ModelProvider.OPENAI, "gpt-6.1-terra"),
+        "Qwen3.5 9B base (vLLM)": ModelSpec(
+            ModelProvider.OLLAMA,
+            "qwen-base",
+            base_url
+        ),
+        "Qwen3.5 9B + LoRA (vLLM)": ModelSpec(
+            ModelProvider.OLLAMA,
+            "qwen-lora",
+            lora_url
+        ),
+        "Qwen3.5 9B (local, Ollama)": ModelSpec(
+            ModelProvider.OLLAMA,
+            "qwen3.5:9b"
+        ),
+    }
+
+
+MODEL_PRESETS = build_model_presets()
 
 SAME_AS_TRANSCRIPTION_MODEL = "Same as the transcription model"
 VERIFIER_CHOICES = [SAME_AS_TRANSCRIPTION_MODEL, *MODEL_PRESETS]
@@ -57,19 +99,46 @@ APP_INTRODUCTION = (
 )
 
 
+def preset_matching(
+    provider: ModelProvider,
+    model_name: str | None
+) -> ModelSpec | None:
+    """
+    Find the preset with this provider and model name.
+
+    Args:
+        provider: The selected provider.
+        model_name: The model name from the text box, or None.
+
+    Returns:
+        ModelSpec | None: The matching preset, or None if none matches.
+    """
+    for spec in MODEL_PRESETS.values():
+        if spec.provider is provider and spec.model_name == model_name:
+            return spec
+    return None
+
+
 class QuScribeWebApp:
     """
     Builds the Gradio interface and runs the pipeline for each request."""
 
-    def __init__(self, base_settings: PipelineSettings) -> None:
+    def __init__(
+        self,
+        base_settings: PipelineSettings,
+        prices: PriceList | None = None
+    ) -> None:
         """
         Create the app.
 
         Args:
             base_settings: Defaults for the controls and settings the
                 UI does not expose.
+            prices: Token prices for the cost shown with each result; None
+                shows tokens only.
         """
         self._base_settings = base_settings
+        self._prices = prices
 
     def convert(
         self,
@@ -138,7 +207,8 @@ class QuScribeWebApp:
 
         return build_result_view(
             pipeline.run(circuit_input),
-            settings.model_roles()
+            settings.model_roles(),
+            self._prices,
         ).as_outputs()
 
     def build_interface(self) -> gradio.Blocks:
@@ -295,8 +365,10 @@ class QuScribeWebApp:
         """
         Build the primary model specification from the UI controls.
 
-        The configured base URL is kept only when the provider is unchanged,
-        since a URL for one provider is meaningless for another.
+        A preset with its own server URL (the vLLM Qwen models) is used as is,
+        so picking it from the quick-choice menu reaches the right server.
+        Otherwise the configured base URL is kept only when the provider is
+        unchanged, since a URL for one provider is meaningless for another.
 
         Args:
             provider: The selected provider.
@@ -305,6 +377,11 @@ class QuScribeWebApp:
         Returns:
             ModelSpec: The model specification for this request.
         """
+        name = model_name.strip() or None
+        preset = preset_matching(provider, name)
+        if preset is not None and preset.base_url:
+            # A server preset (the vLLM Qwen models) carries its own URL.
+            return preset
         default_spec = self._base_settings.primary_model
         base_url = (
             default_spec.base_url
@@ -313,7 +390,7 @@ class QuScribeWebApp:
         )
         return ModelSpec(
             provider=provider,
-            model_name=model_name.strip() or None,
+            model_name=model_name,
             base_url=base_url
         )
 
@@ -322,7 +399,8 @@ def launch_app(
     settings: PipelineSettings,
     host: str,
     port: int | None,
-    share: bool
+    share: bool,
+    prices: PriceList | None = None,
 ) -> None:
     """
     Build and serve the web demo.
@@ -332,10 +410,11 @@ def launch_app(
         host: Interface to bind, e.g. ``"127.0.0.1"`` or ``"0.0.0.0"``.
         port: Port to bind; None lets Gradio choose.
         share: Whether to create a temporary public Gradio link.
+        prices: Token prices for the cost shown with each result
     """
     matplotlib.use("Agg")
 
-    QuScribeWebApp(settings).build_interface().launch(
+    QuScribeWebApp(settings, prices).build_interface().launch(
         server_name=host,
         server_port=port,
         share=share

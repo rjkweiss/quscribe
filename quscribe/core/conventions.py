@@ -39,6 +39,20 @@ follows these rules:
     box appears, so the program keeps the figure's structure. A gate names
     its qubit arguments: `gate U_f a, b {{ cx a, b; }}`, applied as
     `U_f q[0], q[1];`.
+- A box labelled with a standard name stands for the standard circuit,
+    even when no gates are drawn inside: QFT (on each wire from the top, H
+    then controlled phases pi/2, pi/4, ... from the wires below, then swaps
+    reversing the wire order), QFT† or QFT^-1 (its inverse), Toffoli or
+    CCNOT (ccx), Fredkin or CSWAP (cswap), CCZ (h on the target, ccx, h),
+    and Grover's diffusion operator (H and X on every wire, a
+    multi-controlled Z, then X and H). Declare it as a `gate` with that
+    content, unless the caption or text defines it differently (for
+    example a QFT without the final swaps).
+- Standard notation needs no definition either: H^⊗n or X^⊗n is that gate
+    on every wire the box spans; e^{{-iθX}}, e^{{-iθY}} and e^{{-iθZ}} are
+    rx(2θ), ry(2θ) and rz(2θ), so e^{{iθZ}} is rz(-2θ); a box labelled X† or
+    X^-1, where X is defined in the figure, caption or text, is X's gates
+    in reverse order, each inverted; X^k is X applied k times.
 - A dashed outline only groups gates: when wires run through it, the gates
     drawn inside are its contents, even if there is only one. A box is opaque
     only when it is a solid block with no gates visible inside. Build an
@@ -54,7 +68,9 @@ follows these rules:
     only the right-hand side.
 - Include measurements only when the figure shows them: declare `bit[n] c;`
     and write `c[i] = measure q[j];`.
-- Ignore barriers, slice labels and unlabelled dashed boxes.
+- Ignore barriers, slice labels and unlabelled dashed boxes. A dashed box
+    labelled "repeat k times" or "×k" means its gates are applied k times
+    in a row.
 - Put only the program inside the block, without comments.
 - Return the program in a single fenced block that starts with ```qasm.
 """

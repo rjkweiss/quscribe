@@ -25,7 +25,7 @@ from quscribe.components.verification.behavioral import (
 from quscribe.components.verification.verifiers import OracleVerifier
 from quscribe.core.circuit_analysis import measurement_map, unitary_fidelity
 from quscribe.core.models import PipelineResult
-from quscribe.core.usage import ModelPricing
+from quscribe.core.usage import ModelPricing, PriceList
 from quscribe.errors import CircuitAnalysisError, InvalidInputError, QuScribeError
 from quscribe.evaluation.dataset import BenchmarkItem
 from quscribe.evaluation.metrics import (
@@ -195,7 +195,7 @@ class ExperimentRunner:
     def __init__(
         self,
         base_settings: PipelineSettings,
-        pricing: ModelPricing | None = None
+        pricing: ModelPricing | PriceList | None = None,
     ) -> None:
         """
         Create a runner.
@@ -203,7 +203,9 @@ class ExperimentRunner:
         Args:
             base_settings: Settings shared by all configurations
                             (models, thresholds).
-            pricing: Token prices for cost estimates; None reports tokens only.
+            pricing: Token prices for cost estimates: one price for every
+                model, or a per-model price list for mixed runs; None reports
+                tokens only.
 
         Returns:
             None.
@@ -378,6 +380,7 @@ class ExperimentRunner:
             cost_usd=(
                 self._pricing.cost_of(result.usage) if self._pricing else None
             ),
+            usage_by_model=result.usage.by_model,
             error_message=result.error_message,
             check_statuses=(
                 {

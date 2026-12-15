@@ -124,12 +124,16 @@ class CheckResult:
         status: The check outcome.
         summary: One-sentence explanation of the outcome.
         discrepancies: Specific problems found, phrased for the repair agent.
+        evidence: What the check tested and found, line by line, for people
+            reading the result (e.g. each paper claim and its simulated
+            value). Never sent to the repair agent.
     """
 
     check_name: str
     status: CheckStatus
     summary: str
     discrepancies: tuple[str, ...] = ()
+    evidence: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

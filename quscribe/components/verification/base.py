@@ -52,14 +52,21 @@ class VerificationSuite:
     """
     Runs a fixed set of checks against candidates for one figure."""
 
-    def __init__(self, checks: Sequence[VerificationCheck]) -> None:
+    def __init__(
+        self,
+        checks: Sequence[VerificationCheck],
+        confirmation_checks: Sequence[VerificationCheck] = (),
+    ) -> None:
         """
         Create a suite.
 
         Args:
             checks: The checks to run, in order.
+            confirmation_checks: Extra checks run once on a candidate that
+                passed only after repair (see ``confirm``).
         """
         self._checks = tuple(checks)
+        self._confirmation_checks = tuple(confirmation_checks)
 
     def verify(self, candidate: GeneratedCode) -> VerificationReport:
         """
@@ -77,6 +84,36 @@ class VerificationSuite:
         ]
 
         return VerificationReport.from_check_results(results)
+
+    def confirm(
+        self,
+        candidate: GeneratedCode,
+        report: VerificationReport,
+    ) -> VerificationReport:
+        """
+        Re-check a candidate that was verified only after repair.
+
+        Repair is steered by the suite's own checks, so passing them after
+        repair is weaker evidence than passing them first time. The
+        confirmation checks are added to the report and the label derived
+        again; with none configured the report is returned unchanged.
+
+        Args:
+            candidate: The repaired, verified candidate.
+            report: Its verification report.
+
+        Returns:
+            VerificationReport: The report with the confirmation results.
+        """
+        if not self._confirmation_checks:
+            return report
+        results = [
+            self._run_safely(check, candidate)
+            for check in self._confirmation_checks
+        ]
+        return VerificationReport.from_check_results(
+            (*report.check_results, *results)
+        )
 
     @staticmethod
     def _run_safely(

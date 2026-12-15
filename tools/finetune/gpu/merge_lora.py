@@ -61,7 +61,7 @@ def weight_prefixes(output: Path) -> set[str]:
     prefixes = set()
     for path in output.glob("*.safetensors"):
         with safe_open(path, "pt") as handle:
-            for key in handle:
+            for key in handle.keys():
                 parts = key.split(".")
                 prefixes.add(".".join(parts[:2]) if parts[0] == "model"
                              else parts[0])

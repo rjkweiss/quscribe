@@ -30,6 +30,7 @@ class OpenAICompatibleVisionModel(VisionLanguageModel):
         request_timeout_seconds: float | None = None,
         max_retries: int | None = None,
         extra_body: Mapping[str, Any] | None = None,
+        billed: bool = True,
     ) -> None:
         """
         Create the OpenAI client.
@@ -46,6 +47,8 @@ class OpenAICompatibleVisionModel(VisionLanguageModel):
                 the SDK default.
             extra_body: Extra fields added to every request body
                 (server-specific options).
+            billed: False for a self-hosted server, whose tokens are
+                counted but not priced.
 
         Returns:
             None.
@@ -54,7 +57,7 @@ class OpenAICompatibleVisionModel(VisionLanguageModel):
             ConfigurationError: If the client cannot be created
                 (e.g. no API key).
         """
-        super().__init__(model_name, usage_tracker)
+        super().__init__(model_name, usage_tracker, billed)
         client_options: dict[str, Any] = {
             "base_url": base_url,
             "api_key": api_key

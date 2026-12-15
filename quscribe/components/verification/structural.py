@@ -233,6 +233,21 @@ class IndependentReadingCheck(CircuitComparisonCheck):
         return self.independent_reading.circuit
 
 
+class ConfirmationReadingCheck(IndependentReadingCheck):
+    """
+    Compares a repaired candidate with a fresh reading of the figure.
+
+    The independent reading is made once and reused across repair rounds,
+    and repair works toward agreeing with it; if that reading is wrong,
+    repair can copy its mistake and then pass. A repaired candidate is
+    therefore labelled VERIFIED only if it also matches a reading made
+    afterwards with a different strategy.
+    """
+
+    name = "structural: fresh reading after repair"
+    comparison_description = "a fresh reading of the figure made after repair"
+
+
 class RedrawComparisonCheck(VerificationCheck):
     """
     Redraws the candidate and asks a model to compare it

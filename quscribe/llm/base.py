@@ -67,16 +67,23 @@ class VisionLanguageModel(ABC):
     for every provider.
     """
 
-    def __init__(self, model_name: str, usage_tracker: UsageTracker) -> None:
+    def __init__(
+        self,
+        model_name: str,
+        usage_tracker: UsageTracker,
+        billed: bool = True,
+    ) -> None:
         """
         Initialize the shared client state.
 
         Args:
             model_name: The provider's model identifier.
             usage_tracker: Where to record the usage of every call.
+            billed: False for a self-hosted model (tokens not priced).
         """
         self._model_name = model_name
         self._usage_tracker = usage_tracker
+        self._billed = billed
 
     @property
     def model_name(self) -> str:
@@ -113,6 +120,7 @@ class VisionLanguageModel(ABC):
             input_tokens=response.input_tokens,
             output_tokens=response.output_tokens,
             latency_seconds=time.perf_counter() - started_at,
+            billed=self._billed,
         ))
 
         return response

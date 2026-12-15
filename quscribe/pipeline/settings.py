@@ -17,6 +17,9 @@ class PipelineSettings:
             model makes the verifier more independent.
         generator_model: Model that writes the Qiskit code; None reuses the
             primary model.
+        repair_model: Model that rewrites a failed transcription; None
+            reuses the primary model. Lets a cheap model read the figure
+            while a stronger one repairs it.
         use_text_context: Whether to send the caption and paper text
             (ablation switch).
         max_repair_iterations: Repair attempts after a failed verification
@@ -32,6 +35,7 @@ class PipelineSettings:
     primary_model: ModelSpec = field(default_factory=ModelSpec)
     verifier_model: ModelSpec | None = None
     generator_model: ModelSpec | None = None
+    repair_model: ModelSpec | None = None
     use_text_context: bool = True
     max_repair_iterations: int = 3
     max_attempts_per_call: int = 3
@@ -87,14 +91,24 @@ class PipelineSettings:
         Raises:
             ConfigurationError: If a role's model name cannot be resolved.
         """
+        reading_roles = (
+            {"Transcription and repair": _describe_model(self.primary_model)}
+            if self.repair_model is None else
+            {"Transcription": _describe_model(self.primary_model)}
+        )
+        repair_role = (
+            {} if self.repair_model is None else
+            {"Repair": _describe_model(self.repair_model)}
+        )
         return {
-            "Transcription and repair": _describe_model(self.primary_model),
+            **reading_roles,
             "Code generation": _describe_model(
                 self.generator_model or self.primary_model
             ),
             "Verification": _describe_model(
                 self.verifier_model or self.primary_model
             ),
+            **repair_role,
         }
 
 
@@ -106,12 +120,14 @@ def _describe_model(spec: ModelSpec) -> str:
         spec: The model specification.
 
     Returns:
-        str: For example "claude-opus-5-5 (anthropic)".
+        str: For example "claude-opus-5-5 (anthropic)", or
+            "gpt-6.3-astra (openai, effort medium)" when an effort is set.
 
     Raises:
         ConfigurationError: If the model name cannot be resolved.
     """
-    return f"{spec.resolved_model_name()} ({spec.provider.value})"
+    effort = f", effort {spec.effort}" if spec.effort else ""
+    return f"{spec.resolved_model_name()} ({spec.provider.value}{effort})"
 
 
 def _require(condition: bool, message: str) -> None:

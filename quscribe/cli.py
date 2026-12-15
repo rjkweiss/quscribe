@@ -9,6 +9,7 @@ verified), 1 when ``convert`` produced flagged code, and 2 on errors.
 import argparse
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib
@@ -23,7 +24,7 @@ from quscribe.core.models import CircuitInput, PipelineResult, TrustLabel
 from quscribe.core.qasm import load_qasm
 from quscribe.core.rendering import DiagramStyle
 from quscribe.core.serialization import to_jsonable
-from quscribe.core.usage import ModelPricing
+from quscribe.core.usage import ModelPricing, PriceList
 from quscribe.errors import InvalidInputError, QuScribeError
 from quscribe.evaluation.dataset import (
     FIGURE_SET_IMAGE_VARIANTS,
@@ -220,6 +221,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
         type=float,
         help="USD per million output tokens.",
     )
+    evaluate_parser.add_argument(
+        "--price",
+        action="append",
+        default=[],
+        metavar="MODEL=INPUT,OUTPUT",
+        help=(
+            "Per-model USD per million tokens, repeatable, for runs that mix "
+            "models; overrides --input-price/--output-price for that model."
+        ),
+    )
     _add_pipeline_arguments(evaluate_parser)
     evaluate_parser.set_defaults(handler=_run_evaluate)
 
@@ -233,6 +244,27 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--share",
         action="store_true",
         help="Create a temporary public link.",
+    )
+    app_parser.add_argument(
+        "--input-price",
+        type=float,
+        help="USD per million input tokens, for every API model.",
+    )
+    app_parser.add_argument(
+        "--output-price",
+        type=float,
+        help="USD per million output tokens, for every API model.",
+    )
+    app_parser.add_argument(
+        "--price",
+        action="append",
+        default=[],
+        metavar="MODEL=INPUT,OUTPUT",
+        help=(
+            "Price for one model, USD per million input and output tokens, "
+            "e.g. claude-sonnet-5-5=2,10. Repeat for several models; "
+            "overrides --input-price/--output-price for that model."
+        ),
     )
     _add_pipeline_arguments(app_parser)
     app_parser.set_defaults(handler=_run_app)
@@ -263,6 +295,13 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         help="Server URL for OpenAI-compatible providers.",
     )
     parser.add_argument(
+        "--effort",
+        help=(
+            "Reasoning effort for the primary model (hosted models only), "
+            "e.g. low, medium, high. Omit to keep the provider default."
+        ),
+    )
+    parser.add_argument(
         "--verifier-provider",
         choices=PROVIDER_CHOICES,
         help="Separate provider for verification.",
@@ -276,6 +315,10 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         help="Server URL for the verifier model.",
     )
     parser.add_argument(
+        "--verifier-effort",
+        help="Reasoning effort for verification.",
+    )
+    parser.add_argument(
         "--generator-provider",
         choices=PROVIDER_CHOICES,
         help="Separate provider for code generation."
@@ -287,6 +330,27 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--generator-base-url",
         help="Server URL for the code-generation model."
+    )
+    parser.add_argument(
+        "--generator-effort",
+        help="Reasoning effort for code generation."
+    )
+    parser.add_argument(
+        "--repair-provider",
+        choices=PROVIDER_CHOICES,
+        help="Separate provider for repair."
+    )
+    parser.add_argument(
+        "--repair-model",
+        help="Separate model for repair (default: the primary model)."
+    )
+    parser.add_argument(
+        "--repair-base-url",
+        help="Server URL for the repair model."
+    )
+    parser.add_argument(
+        "--repair-effort",
+        help="Reasoning effort for repair."
     )
     parser.add_argument(
         "--max-repairs",
@@ -340,23 +404,34 @@ def _settings_from_arguments(
     Raises:
         ConfigurationError: If a value is out of range.
     """
+    primary_model = ModelSpec(
+        ModelProvider(arguments.provider),
+        arguments.model,
+        arguments.base_url,
+        arguments.effort,
+    )
     return PipelineSettings(
-        primary_model=ModelSpec(
-            ModelProvider(arguments.provider),
-            arguments.model,
-            arguments.base_url,
-        ),
+        primary_model=primary_model,
         verifier_model=_optional_model_spec(
             arguments.verifier_provider,
             arguments.verifier_model,
             arguments.verifier_base_url,
-            arguments.provider
+            arguments.verifier_effort,
+            primary_model,
         ),
         generator_model=_optional_model_spec(
             arguments.generator_provider,
             arguments.generator_model,
             arguments.generator_base_url,
-            arguments.provider
+            arguments.generator_effort,
+            primary_model,
+        ),
+        repair_model=_optional_model_spec(
+            arguments.repair_provider,
+            arguments.repair_model,
+            arguments.repair_base_url,
+            arguments.repair_effort,
+            primary_model,
         ),
         use_text_context=not arguments.no_text_context,
         max_repair_iterations=arguments.max_repairs,
@@ -371,7 +446,8 @@ def _optional_model_spec(
     provider_value: str | None,
     model_name: str | None,
     base_url: str | None,
-    default_provider: str
+    effort: str | None,
+    primary_model: ModelSpec,
 ) -> ModelSpec | None:
     """
     Build the model specification for an optional role, if any of its flags
@@ -381,19 +457,24 @@ def _optional_model_spec(
         provider_value: The role's provider flag, or None.
         model_name: The role's model flag, or None.
         base_url: The role's server URL flag, or None.
-        default_provider: The primary provider, used when only a model name
-            is given.
+        effort: The role's effort flag, or None.
+        primary_model: The primary specification: its provider is used when
+            only a model name is given, and the whole of it (with the role's
+            effort) when only an effort is given.
 
     Returns:
         ModelSpec | None: The specification, or None when the role reuses the
-            primary model.
+            primary model unchanged.
     """
     if not provider_value and not model_name:
-        return None
+        if effort is None:
+            return None
+        return replace(primary_model, effort=effort)
     return ModelSpec(
-        ModelProvider(provider_value or default_provider),
+        ModelProvider(provider_value or primary_model.provider.value),
         model_name,
-        base_url
+        base_url,
+        effort,
     )
 
 
@@ -569,7 +650,7 @@ def _run_evaluate(arguments: argparse.Namespace) -> int:
     ]
     report = ExperimentRunner(
         settings,
-        _pricing_from_arguments(arguments),
+        _price_list_from_arguments(arguments),
     ).run(items, configurations)
     arguments.output_dir.mkdir(parents=True, exist_ok=True)
     _write_json(
@@ -604,6 +685,7 @@ def _run_app(arguments: argparse.Namespace) -> int:
         arguments.host,
         arguments.port,
         arguments.share,
+        _price_list_from_arguments(arguments),
     )
     return EXIT_SUCCESS
 
@@ -631,6 +713,42 @@ def _pricing_from_arguments(
             "Give both --input-price and --output-price, or neither."
         )
     return ModelPricing(arguments.input_price, arguments.output_price)
+
+
+def _price_list_from_arguments(
+    arguments: argparse.Namespace,
+) -> PriceList | None:
+    """
+    Build per-model prices from --input-price/--output-price and --price.
+
+    Args:
+        arguments: Parsed command-line arguments.
+
+    Returns:
+        PriceList | None: The prices, or None when none were given.
+
+    Raises:
+        InvalidInputError: If a --price value is malformed.
+    """
+    per_model = {}
+    for value in arguments.price:
+        model_name, separator, numbers = value.partition("=")
+        parts = numbers.split(",")
+        try:
+            if not separator or not model_name.strip() or len(parts) != 2:
+                raise ValueError
+            per_model[model_name.strip()] = ModelPricing(
+                float(parts[0]), float(parts[1])
+            )
+        except ValueError as error:
+            raise InvalidInputError(
+                f"--price {value!r}: use MODEL=INPUT,OUTPUT, "
+                "e.g. claude-sonnet-5-5=2,10."
+            ) from error
+    default = _pricing_from_arguments(arguments)
+    if default is None and not per_model:
+        return None
+    return PriceList(default, per_model)
 
 
 def _read_text_file(text_path: Path) -> str:

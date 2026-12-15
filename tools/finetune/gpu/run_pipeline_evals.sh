@@ -5,10 +5,14 @@
 #   bash tools/finetune/gpu/run_pipeline_evals.sh manifests/core.jsonl core
 # Results: results/runs/qwen9b_{base,lora}_<label>_<configuration>/
 # Logs:    logs/eval_*.log   (watch with: tail -f logs/eval_*.log)
+# EXTRA_ARGS is added to every quscribe evaluate call, e.g. to keep code
+# generation and verification on the base model:
+#   EXTRA_ARGS="--generator-provider ollama --generator-base-url http://localhost:8000/v1 --generator-model qwen-base"
 set -euo pipefail
 MANIFEST=${1:?manifest file}
 LABEL=${2:-core}
 CONFIGURATIONS=${CONFIGURATIONS:-"image_only image_and_text reference_free_repair"}
+EXTRA_ARGS=${EXTRA_ARGS:-}
 MODELS=${MODELS:-"base:8000 lora:8001"}
 mkdir -p logs results/runs
 
@@ -21,7 +25,7 @@ for entry in $MODELS; do
             --provider ollama --base-url "http://localhost:${port}/v1" \
             --model "qwen-${name}" --max-output-tokens 8192 \
             --configurations "$configuration" --output-dir "$out" \
-            > "$log" 2>&1 &
+            $EXTRA_ARGS > "$log" 2>&1 &
         echo "started qwen-${name} / ${configuration} -> ${out}"
     done
 done

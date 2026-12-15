@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from statistics import fmean
 
 from quscribe.core.models import TrustLabel
+from quscribe.core.usage import ModelUsage
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,8 @@ class ItemEvaluation:
             equivalent circuit.
         final_qasm: The final transcription ("" if there was none), so
             wrong items can be inspected without rerunning them.
+        usage_by_model: Calls and tokens per model, so a run that mixes
+            models shows where its tokens went.
     """
 
     configuration_name: str
@@ -67,6 +70,7 @@ class ItemEvaluation:
     discrepancies: tuple[str, ...] = ()
     repair_stalled: bool = False
     final_qasm: str = ""
+    usage_by_model: tuple[ModelUsage, ...] = ()
 
 
 @dataclass(frozen=True)

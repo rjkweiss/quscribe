@@ -1243,6 +1243,10 @@ class PaperClaimExtractor:
         )
 
 
+CLAIM_HOLDS = "✓ holds:"
+CLAIM_FAILS = "✗ fails:"
+
+
 class PaperClaimsCheck(VerificationCheck):
     """
     Simulates the candidate and tests every claim extracted from the paper.
@@ -1331,6 +1335,11 @@ class PaperClaimsCheck(VerificationCheck):
         failures = tuple(
             outcome.message for outcome in outcomes if not outcome.passed
         )
+        evidence = tuple(
+            f"{CLAIM_HOLDS if outcome.passed else CLAIM_FAILS} "
+            f"{outcome.message}"
+            for outcome in outcomes
+        )
 
         if failures:
             return CheckResult(
@@ -1338,12 +1347,14 @@ class PaperClaimsCheck(VerificationCheck):
                 CheckStatus.FAILED,
                 f"{len(failures)} of {len(outcomes)} paper claims failed.",
                 failures,
+                evidence
             )
 
         return CheckResult(
             self.name,
             CheckStatus.PASSED,
-            f"All {len(outcomes)} paper claims hold in simulation."
+            f"All {len(outcomes)} paper claims hold in simulation.",
+            evidence=evidence,
         )
 
 

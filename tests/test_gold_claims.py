@@ -64,3 +64,33 @@ def test_gold_claims_pass_on_reference_and_fail_on_wrong_circuit() -> None:
     assert status(REFERENCE.replace("ccx q[0], q[1], q[2];\n", "")) is (
         CheckStatus.FAILED
     )
+
+
+def test_claims_check_lists_every_claim_it_tested() -> None:
+    """
+    The claims check reports each claim and its simulated value as evidence
+    (for people reading the result), passing or failing, while only the
+    failures become discrepancies for repair.
+    """
+    claims = claims_from_payloads(
+        gold_claim_payloads(METADATA, REFERENCE), ClaimTolerances()
+    )
+    check = PaperClaimsCheck(
+        claim_extractor=None,
+        circuit_input=None,
+        use_text_context=True,
+        fixed_claims=claims,
+    )
+
+    passed = check.run(GeneratedCode("", load_qasm(REFERENCE)))
+    assert len(passed.evidence) == 2
+    assert all(line.startswith("✓ holds:") for line in passed.evidence)
+    assert passed.discrepancies == ()
+
+    broken = REFERENCE.replace("ccx q[0], q[1], q[2];\n", "")
+    failed = check.run(GeneratedCode("", load_qasm(broken)))
+    assert len(failed.evidence) == 2
+    assert any(line.startswith("✗ fails:") for line in failed.evidence)
+    assert len(failed.discrepancies) == sum(
+        line.startswith("✗ fails:") for line in failed.evidence
+    )

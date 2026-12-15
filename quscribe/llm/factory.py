@@ -54,11 +54,16 @@ class ModelSpec:
         provider: The model provider.
         model_name: The model identifier; None uses provider default, if any.
         base_url: Optional server URL override (OpenAI-compatible providers).
+        effort: Reasoning effort sent to a hosted model ("low", "medium",
+            "high", ...); None keeps the provider's default. Claude receives
+            it as output_config.effort, OpenAI as reasoning_effort.
+            Self-hosted models keep thinking off and reject it.
     """
 
     provider: ModelProvider = ModelProvider.ANTHROPIC
     model_name: str | None = None
     base_url: str | None = None
+    effort: str | None = None
 
     def resolved_model_name(self) -> str:
         """
@@ -110,13 +115,20 @@ def create_vision_model(
         ConfigurationError: If the specification or credentials are invalid.
     """
     model_name = spec.resolved_model_name()
+    effort = (spec.effort or "").strip() or None
+    if effort and spec.provider is ModelProvider.OLLAMA:
+        raise ConfigurationError(
+            "Effort applies to hosted models only; self-hosted models run "
+            "with thinking off."
+        )
     if spec.provider is ModelProvider.ANTHROPIC:
         from quscribe.llm.anthropic_model import AnthropicVisionModel
 
         return AnthropicVisionModel(
             model_name,
             usage_tracker,
-            max_output_tokens
+            max_output_tokens,
+            effort=effort,
         )
 
     from quscribe.llm.openai_model import OpenAICompatibleVisionModel
@@ -133,10 +145,13 @@ def create_vision_model(
                 **OLLAMA_REQUEST_BODY,
                 "max_tokens": max_output_tokens,
             },
+            # Self-hosted (Ollama or vLLM): tokens are counted, not priced.
+            billed=False,
         )
 
     return OpenAICompatibleVisionModel(
         model_name,
         usage_tracker,
         base_url=spec.base_url,
+        extra_body={"reasoning_effort": effort} if effort else None,
     )

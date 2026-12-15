@@ -5,7 +5,7 @@ out of budget.
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from quscribe.components.generator import CodeGenerator
 from quscribe.components.parser import DiagramParser
@@ -152,6 +152,15 @@ class QuScribePipeline:
                     label_after_repair=repaired.report.label,
                 ))
                 candidate = repaired
+            if (
+                candidate.report.label is TrustLabel.VERIFIED
+                and any(step.changed_circuit for step in repair_steps)
+            ):
+                # Repair was steered by these same checks, so confirm the
+                # repaired circuit against a reading made after it.
+                candidate = replace(candidate, report=suite.confirm(
+                    candidate.generated, candidate.report
+                ))
         except QuScribeError as error:
             logger.warning("Pipeline stopped early: %s", error)
             error_message = str(error)

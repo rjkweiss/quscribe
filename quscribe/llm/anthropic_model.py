@@ -22,7 +22,8 @@ class AnthropicVisionModel(VisionLanguageModel):
         self,
         model_name: str,
         usage_tracker: UsageTracker,
-        max_output_tokens: int
+        max_output_tokens: int,
+        effort: str | None = None,
     ) -> None:
         """
         Create the Anthropic client.
@@ -31,6 +32,8 @@ class AnthropicVisionModel(VisionLanguageModel):
             model_name: The Claude model identifier.
             usage_tracker: Where to record the usage of every call.
             max_output_tokens: Upper bound on tokens per reply; required by API
+            effort: Sent as output_config.effort; None keeps the model's
+                default (high on Sonnet 5.5).
 
         Raises:
             ConfigurationError: If client cannot be created (e.g. no API key).
@@ -43,6 +46,11 @@ class AnthropicVisionModel(VisionLanguageModel):
                 f"Cannot create the Anthropic client: {error}") from error
 
         self._max_output_tokens = max_output_tokens
+        # Sent through extra_body so older SDK versions, which lack an
+        # output_config argument, still pass it on.
+        self._extra_body = (
+            {"output_config": {"effort": effort}} if effort else None
+        )
 
     def _send(
         self,
@@ -70,6 +78,7 @@ class AnthropicVisionModel(VisionLanguageModel):
                 messages=[
                     _to_anthropic_message(message) for message in messages
                 ],
+                extra_body=self._extra_body,
             )
         except anthropic.AnthropicError as error:
             raise ModelCallError(

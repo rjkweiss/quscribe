@@ -20,6 +20,7 @@ from quscribe.components.verification.behavioral import (
     PaperClaimsCheck,
 )
 from quscribe.components.verification.structural import (
+    ConfirmationReadingCheck,
     IndependentReadingCheck,
     RedrawComparisonCheck,
 )
@@ -41,6 +42,8 @@ class ReferenceFreeVerifier(Verifier):
         fidelity_threshold: float,
         max_attempts: int,
         fixed_claims: tuple[PaperClaim, ...] | None = None,
+        confirmation_parser: DiagramParser | None = None,
+
     ) -> None:
         """
         Create the verifier.
@@ -57,6 +60,9 @@ class ReferenceFreeVerifier(Verifier):
             max_attempts: Model calls allowed per check request.
             fixed_claims: Claims to test instead of extracting them (the
                 gold-claims ablation); None extracts claims with the model.
+            confirmation_parser: Makes a fresh reading of the figure to
+                confirm a candidate verified only after repair; None skips
+                the confirmation.
         """
         self._independent_parser = independent_parser
         self._judge_model = judge_model
@@ -65,6 +71,7 @@ class ReferenceFreeVerifier(Verifier):
         self._fidelity_threshold = fidelity_threshold
         self._max_attempts = max_attempts
         self._fixed_claims = fixed_claims
+        self._confirmation_parser = confirmation_parser
 
     def create_suite(self, circuit_input: CircuitInput) -> VerificationSuite:
         """
@@ -75,8 +82,16 @@ class ReferenceFreeVerifier(Verifier):
 
         Returns:
             VerificationSuite: Independent reading, redraw comparison
-                                and paper claims.
+                and paper claims, plus a fresh reading to confirm repaired
+                candidates.
         """
+        confirmation_checks = ()
+        if self._confirmation_parser is not None:
+            confirmation_checks = (ConfirmationReadingCheck(
+                self._confirmation_parser,
+                circuit_input,
+                self._fidelity_threshold,
+            ),)
         return VerificationSuite((
             IndependentReadingCheck(
                 self._independent_parser,
@@ -95,7 +110,7 @@ class ReferenceFreeVerifier(Verifier):
                 self._use_text_context,
                 self._fixed_claims
             ),
-        ))
+        ), confirmation_checks)
 
 
 class ReferenceCircuitCheck(CircuitComparisonCheck):

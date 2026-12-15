@@ -16,7 +16,7 @@ from quscribe.core.models import (
     VerificationReport,
 )
 from quscribe.core.rendering import render_circuit
-from quscribe.core.usage import UsageSummary
+from quscribe.core.usage import PriceList, UsageSummary
 from quscribe.errors import RenderingError
 
 # (text colour, background colour, message) per label; both colours are set
@@ -81,6 +81,7 @@ class ResultView:
 def build_result_view(
     result: PipelineResult,
     model_roles: Mapping[str, str] | None = None,
+    prices: PriceList | None = None,
 ) -> ResultView:
     """
     Format a pipeline result for display.
@@ -88,6 +89,7 @@ def build_result_view(
     Args:
         result: The pipeline result.
         model_roles: Which model played each role, shown with cost and time.
+        prices: Token prices for the cost line; None shows how to set them.
 
     Returns:
         ResultView: Display-ready values for every output panel.
@@ -105,7 +107,8 @@ def build_result_view(
         usage_markdown=format_usage_markdown(
             result.usage,
             result.wall_clock_seconds,
-            model_roles
+            model_roles,
+            prices,
         ),
         matrix_markdown=format_matrix_markdown(result),
     )
@@ -178,6 +181,13 @@ def format_report_markdown(report: VerificationReport | None) -> str:
         f"{_escape_table_cell(result.summary)} |"
         for result in report.check_results
     )
+    for result in report.check_results:
+        if result.evidence:
+            lines.extend([
+                "",
+                f"**What {result.check_name} tested**",
+                _bullet_list(result.evidence),
+            ])
     if report.discrepancies:
         lines.extend([
             "",
@@ -215,15 +225,17 @@ def format_repair_markdown(repair_steps: Sequence[RepairStep]) -> str:
 def format_usage_markdown(
     usage: UsageSummary,
     wall_clock_seconds: float,
-    model_roles: Mapping[str, str] | None = None
+    model_roles: Mapping[str, str] | None = None,
+    prices: PriceList | None = None,
 ) -> str:
     """
-    Render the models used, then model usage and timing.
+    Render the models used, then the cost, model usage and timing.
 
     Args:
         usage: Model usage for the run.
         wall_clock_seconds: Total run time.
         model_roles: Which model played each role; omitted when None.
+        prices: Token prices; None shows how to set them instead of a cost.
 
     Returns:
         str: Markdown text.
@@ -239,12 +251,56 @@ def format_usage_markdown(
     )
     return "\n".join([
         *models_section,
+        *_cost_lines(usage, prices),
         f"- Model calls: {usage.call_count}",
         f"- Input tokens: {usage.input_tokens:,}",
         f"- Output tokens: {usage.output_tokens:,}",
         f"- Time waiting for models: {usage.model_latency_seconds:.1f} s",
         f"- Total time: {wall_clock_seconds:.1f} s",
     ])
+
+
+def _cost_lines(usage: UsageSummary, prices: PriceList | None) -> list[str]:
+    """
+    The run's cost, then each model's share with the price used.
+
+    Args:
+        usage: Model usage for the run, split by model.
+        prices: Token prices, or None if none were given.
+
+    Returns:
+        list[str]: Markdown bullet lines.
+    """
+    if prices is None:
+        return [
+            "- Cost: not shown. Start the app with `--input-price` and "
+            "`--output-price` (USD per million tokens) to see it."
+        ]
+    total = prices.cost_of(usage)
+    lines = [
+        f"- **Cost: ${total:.4f}**" if total is not None
+        else "- Cost: incomplete, because a model below has no price "
+             "(add `--price MODEL=INPUT,OUTPUT`)."
+    ]
+    for entry in usage.by_model:
+        tokens = (
+            f"{entry.call_count} calls, {entry.input_tokens:,} in / "
+            f"{entry.output_tokens:,} out"
+        )
+        pricing = prices.price_for(entry.model_name)
+        if not entry.billed:
+            detail = "$0 (self-hosted)"
+        elif pricing is None:
+            detail = "no price given"
+        else:
+            detail = (
+                f"${prices.cost_of_model(entry):.4f} at "
+                f"${pricing.input_cost_per_million_tokens:g} / "
+                f"${pricing.output_cost_per_million_tokens:g} per million "
+                "input / output tokens"
+            )
+        lines.append(f"    - {entry.model_name}: {tokens}: {detail}")
+    return lines
 
 
 def _render_preview(result: PipelineResult) -> Image.Image | None:
