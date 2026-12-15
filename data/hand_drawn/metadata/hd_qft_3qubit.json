@@ -1,0 +1,27 @@
+{
+  "figure_id": "hd_qft_3qubit",
+  "title": "3-qubit QFT with R_k notation",
+  "caption": "Three-qubit quantum Fourier transform. R_k is the phase gate diag(1, e^{2πi/2^k}), controlled from the lower wire. The final swap reverses the output order.",
+  "category": "hand_drawn",
+  "core_subset": false,
+  "num_qubits": 3,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top",
+    "q[2]": "wire 3 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": "dev/qft_3qubit",
+  "notation_notes": "Controlled phases are drawn as two control dots joined by a line with a P(pi/2) or P(pi/4) label beside it, not as R_2/R_3 boxes (the handwritten title still says 'R_k notation'). Final swap drawn as two x marks.",
+  "reference_qasm": "qasm/hd_qft_3qubit.qasm",
+  "expected_outcome": null,
+  "unitary_target": "qft3",
+  "test_instances": [],
+  "reference_check": "unitary equals qft3 up to global phase; drawing transcribed gate by gate and simulated: matches the reference",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference"
+}

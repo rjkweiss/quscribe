@@ -5,7 +5,7 @@ quscribe_evaluation/
 .quscribe_venv/
 .env
 runs/
-data/
+data/real/
 quscribe.egg-info/
 ghz_*
 .DS_Store

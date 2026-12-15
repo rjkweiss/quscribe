@@ -1,0 +1,27 @@
+{
+  "figure_id": "hd_toffoli_decomposition",
+  "title": "Toffoli from H, T, T† and CNOTs",
+  "caption": "Standard decomposition of the Toffoli gate into H, T, T† and six CNOTs.",
+  "category": "hand_drawn",
+  "core_subset": false,
+  "num_qubits": 3,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top",
+    "q[2]": "wire 3 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": "dev/toffoli_decomposition",
+  "notation_notes": "T-dagger written as T with a dagger. Some gates on different wires are in a different column than the reference (T on q1 next to the third T-dagger on q2; the last H on q2 after the CNOT q0->q1): equivalent circuit. Redrawn on December 10: the first version left out the second CNOT q1->q2 and is kept as hd_toffoli_decomposition__missing_cnot.",
+  "reference_qasm": "qasm/hd_toffoli_decomposition.qasm",
+  "expected_outcome": null,
+  "unitary_target": "ccx",
+  "test_instances": [],
+  "reference_check": "unitary equals ccx; drawing transcribed gate by gate and simulated: equals ccx exactly",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference"
+}

@@ -1,0 +1,28 @@
+{
+  "figure_id": "hd_grover2_mark11",
+  "title": "Two-qubit Grover search for |11> (start here)",
+  "caption": "Grover's algorithm on two qubits with an oracle marking |11>. One iteration finds 11 with certainty.",
+  "category": "hand_drawn",
+  "core_subset": false,
+  "num_qubits": 2,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": null,
+  "notation_notes": "Drawn without the dashed Oracle/Diffuser boxes. Gate order matches the reference exactly.",
+  "reference_qasm": "qasm/hd_grover2_mark11.qasm",
+  "expected_outcome": {
+    "11": 1.0
+  },
+  "unitary_target": null,
+  "test_instances": [],
+  "reference_check": "simulated outcome distribution {'11': 1.0} matches expected; drawing transcribed gate by gate and simulated: matches the reference",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference"
+}

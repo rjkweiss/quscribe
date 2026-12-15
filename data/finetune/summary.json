@@ -1,0 +1,34 @@
+{
+  "examples": 2000,
+  "train": 1900,
+  "validation": 100,
+  "excluded_as_benchmark_equivalent": 0,
+  "reference_circuits_checked": 60,
+  "by_style": {
+    "textbook": 327,
+    "iqp": 284,
+    "textbook+scan": 102,
+    "iqp+scan": 110,
+    "clifford": 292,
+    "bw": 307,
+    "text": 291,
+    "bw+scan": 85,
+    "text+scan": 102,
+    "clifford+scan": 100
+  },
+  "by_qubits": {
+    "4": 413,
+    "2": 382,
+    "3": 440,
+    "5": 400,
+    "6": 365
+  },
+  "by_kind": {
+    "circuit": 1762,
+    "defined_box": 151,
+    "opaque_box": 87
+  },
+  "captioned": 321,
+  "measured": 767,
+  "seed": 6180
+}

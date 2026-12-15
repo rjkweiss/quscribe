@@ -1,0 +1,30 @@
+{
+  "figure_id": "hd_dj_balanced",
+  "title": "Deutsch–Jozsa, balanced oracle",
+  "caption": "Deutsch–Jozsa algorithm on three input qubits with a balanced oracle f(x) = x0 ⊕ x1 ⊕ x2 ⊕ 1. Any outcome other than 000 means f is balanced; this oracle gives 111 with probability 1.",
+  "category": "hand_drawn",
+  "core_subset": false,
+  "num_qubits": 4,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top",
+    "q[2]": "wire 3 from top",
+    "q[3]": "wire 4 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": "dev/dj_balanced",
+  "notation_notes": "Bottom wire prepared with an X gate, not a |1> label. Some gates on different wires are drawn in a different column order than the reference (e.g. H on q0 next to the second CNOT, q0 measured before the last H gates on q1, q2): equivalent circuit, checked by simulation. Classical register drawn as c with a /3 bundle.",
+  "reference_qasm": "qasm/hd_dj_balanced.qasm",
+  "expected_outcome": {
+    "111": 1.0
+  },
+  "unitary_target": null,
+  "test_instances": [],
+  "reference_check": "simulated outcome distribution {'111': 1.0} matches expected; drawing transcribed gate by gate and simulated: matches the reference",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference"
+}

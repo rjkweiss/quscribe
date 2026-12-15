@@ -1,0 +1,29 @@
+{
+  "figure_id": "hd_toffoli_decomposition__missing_cnot",
+  "title": "Toffoli from H, T, T† and CNOTs",
+  "caption": "Standard decomposition of the Toffoli gate into H, T, T† and six CNOTs.",
+  "category": "figure_error",
+  "core_subset": false,
+  "num_qubits": 3,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top",
+    "q[2]": "wire 3 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": "dev/toffoli_decomposition",
+  "notation_notes": "T-dagger written as T with a dagger. Reference QASM is the drawing, not the intended circuit.",
+  "reference_qasm": "qasm/hd_toffoli_decomposition__missing_cnot.qasm",
+  "expected_outcome": null,
+  "unitary_target": "ccx",
+  "test_instances": [],
+  "reference_check": "reference = the circuit exactly as drawn; simulated: NOT equal to ccx. With the missing CNOT added it equals ccx.",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference",
+  "known_figure_error": "The drawing leaves out the second CNOT from q1 to q2 (between T and T-dagger on q2). As drawn, the circuit is not a Toffoli, so the caption's claim (unitary = ccx) is false for this figure.",
+  "expected_verifier_verdict": "flagged"
+}

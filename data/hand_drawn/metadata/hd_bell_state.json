@@ -1,0 +1,29 @@
+{
+  "figure_id": "hd_bell_state",
+  "title": "Bell state",
+  "caption": "Bell state preparation: H then CNOT. Measuring both qubits gives 00 or 11, each with probability 1/2.",
+  "category": "hand_drawn",
+  "core_subset": false,
+  "num_qubits": 2,
+  "wire_mapping": {
+    "q[0]": "top wire",
+    "q[1]": "wire 2 from top"
+  },
+  "bit_order": "bitstrings read top-to-bottom (q0 first)",
+  "drawing_style": "hand-drawn on a tablet (grid background), exported as an image",
+  "image_origin": "hand_drawn_digital",
+  "image_redistributable": true,
+  "same_circuit_as": "dev/bell_state",
+  "notation_notes": "Drawn without |0> input labels. Classical register drawn as a double line c with a /2 bundle; q0 measured into bit 0, q1 into bit 1. Redrawn on December 10: the first version drew the register as a third quantum wire labelled q2.",
+  "reference_qasm": "qasm/hd_bell_state.qasm",
+  "expected_outcome": {
+    "00": 0.5,
+    "11": 0.5
+  },
+  "unitary_target": null,
+  "test_instances": [],
+  "reference_check": "simulated outcome distribution {'00': 0.5, '11': 0.5} matches expected; drawing transcribed gate by gate: matches the reference",
+  "annotator": "Joyce Kimojino-Weiss",
+  "date": "2026-12-10",
+  "review_status": "checked_against_reference"
+}
