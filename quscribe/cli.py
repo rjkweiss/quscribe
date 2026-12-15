@@ -503,7 +503,10 @@ def _run_convert(arguments: argparse.Namespace) -> int:
     _write_convert_outputs(result, arguments.output_dir)
     for role, model in settings.model_roles().items():
         print(f"{role}: {model}")
-    print(f"Trust label: {result.label.value}")
+    print(
+        "Trust label: abstained" if result.abstained
+        else f"Trust label: {result.label.value}"
+    )
     if result.error_message:
         print(f"Stopped early: {result.error_message}")
     for discrepancy in result.report.discrepancies if result.report else ():

@@ -34,6 +34,14 @@ LABEL_PRESENTATION = {
     ),
 }
 
+# An abstention is neither label: the model reported that the figure does not
+# determine the circuit, so no code is offered and nothing is wrong with it.
+ABSTAIN_PRESENTATION = (
+    "#1e293b",
+    "#e2e8f0",
+    "Abstained: the figure does not define the whole circuit."
+)
+
 NOT_PRODUCED_TEXT = "Not produced because an earlier step failed."
 
 
@@ -95,7 +103,11 @@ def build_result_view(
         ResultView: Display-ready values for every output panel.
     """
     return ResultView(
-        label_html=format_label_html(result.label, result.error_message),
+        label_html=format_label_html(
+            result.label,
+            result.error_message,
+            result.abstained,
+        ),
         qasm=result.parsed.qasm if result.parsed else "",
         circuit_image=_render_preview(result),
         source_code=(
@@ -139,27 +151,43 @@ def format_matrix_markdown(result: PipelineResult) -> str:
         return f"The matrices are not shown: {error}"
 
 
-def format_label_html(label: TrustLabel, error_message: str | None) -> str:
+def format_label_html(
+    label: TrustLabel,
+    error_message: str | None,
+    abstained: bool = False,
+) -> str:
     """
     Render the trust label as a coloured badge.
 
     Args:
         label: The trust label.
         error_message: Why the run stopped early, if it did.
+        abstained: Whether the run stopped because the figure does not
+            determine the circuit; shown as its own badge instead of the
+            label.
 
     Returns:
         str: An HTML snippet.
     """
-    text_colour, background_colour, message = LABEL_PRESENTATION[label]
+    if abstained:
+        text_colour, background_colour, message = ABSTAIN_PRESENTATION
+        prefix = ""
+    else:
+        text_colour, background_colour, message = LABEL_PRESENTATION[label]
+        prefix = "Stopped early: "
+    # Each block sets its own colour: Gradio's dark theme recolours nested
+    # text, which made the detail line light on a light badge.
+    text_style = f"color:{text_colour} !important"
     detail = (
-        f"<div style='margin-top:6px;font-weight:400'>Stopped early: "
+        f"<div style='margin-top:6px;font-weight:400;{text_style}'>{prefix}"
         f"{html.escape(error_message)}</div>"
         if error_message else ""
     )
     return (
         f"<div style='padding:14px 18px;border-radius:8px;"
-        f"background:{background_colour};color:{text_colour};font-weight:600;"
-        f"font-size:1.05rem'>{html.escape(message)}{detail}</div>"
+        f"background:{background_colour};{text_style};font-weight:600;"
+        f"font-size:1.05rem'><div style='{text_style}'>"
+        f"{html.escape(message)}</div>{detail}</div>"
     )
 
 

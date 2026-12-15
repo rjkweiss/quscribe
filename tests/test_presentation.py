@@ -7,6 +7,7 @@ from dataclasses import fields
 from quscribe.app.presentation import (
     ResultView,
     build_result_view,
+    format_label_html,
     format_repair_markdown,
     format_report_markdown,
 )
@@ -234,3 +235,43 @@ def test_cost_tab_shows_the_cost_per_model() -> None:
     assert "Start the app with `--input-price`" in format_usage_markdown(
         usage, 3.5
     )
+
+
+def test_abstention_gets_its_own_badge() -> None:
+    """
+    An abstention shows the Abstained badge and the missing detail,
+    not the Flagged badge or "Stopped early".
+    """
+    result = make_result(
+        None,
+        "The figure does not fully specify the circuit: L is not defined.",
+    )
+    result = PipelineResult(
+        **{
+            field_info.name: getattr(result, field_info.name)
+            for field_info in fields(result)
+        } | {"abstained": True}
+    )
+    label_html = build_result_view(result).label_html
+    assert "Abstained" in label_html
+    assert "L is not defined" in label_html
+    assert "Flagged" not in label_html
+    assert "Stopped early" not in label_html
+
+
+def test_failure_still_shows_flagged_and_stopped_early() -> None:
+    """
+    A run that failed for another reason keeps the Flagged badge.
+    """
+    label_html = format_label_html(TrustLabel.FLAGGED, "Invalid QASM.")
+    assert "Flagged" in label_html
+    assert "Stopped early: Invalid QASM." in label_html
+
+
+def test_badge_text_keeps_its_colour_in_dark_theme() -> None:
+    """
+    The message and the detail line each carry the badge's text colour,
+    so a dark theme cannot turn them light on the light badge.
+    """
+    label_html = format_label_html(TrustLabel.FLAGGED, "Invalid QASM.")
+    assert label_html.count("color:#7c2d12 !important") == 3
